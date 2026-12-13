@@ -65,15 +65,23 @@ struct BottomBar: View {
             item(.paste) { model.monitor.paste() }
             item(.star) { model.browser.goHome() }
             item(.plus) { model.browser.newTab() }
+            escItem()
             item(.gear) { model.route = .settings }
         }
         .frame(height: height)
     }
 
+    private func escItem() -> some View {
+        Button { model.monitor.key("Escape") } label: {
+            Text("esc").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.faint)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
     private func item(_ kind: MXIconKind, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
-                if selected { Capsule().fill(Theme.raised).frame(width: 62, height: 43) }
+                if selected { Capsule().fill(Theme.raised).frame(width: 56, height: 43) }
                 MXIcon(kind: selected && kind == .keyboard ? .keyboardFilled : kind,
                        color: selected ? Color(white: 240 / 255) : Theme.faint, u: 0.86, base: 1.75)
             }
