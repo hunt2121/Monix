@@ -218,7 +218,9 @@ enum WebScript {
     st = document.createElement('style');
     st.textContent =
       '[data-mxfs]{position:fixed!important;left:var(--mx-l,0px)!important;top:var(--mx-t,0px)!important;width:var(--mx-w,100%)!important;height:var(--mx-h,100%)!important;right:auto!important;bottom:auto!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;box-sizing:border-box!important;}' +
-      '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
+      '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;isolation:auto!important;opacity:1!important;mix-blend-mode:normal!important;mask:none!important;-webkit-mask:none!important;container-type:normal!important;}' +
+      // Ховаємо все зайве: сусідів предків (шапка, бічні колонки, коментарі), крім вмісту найближчого батька.
+      '[data-mxfs-a]:not([data-mxfs-p])>*:not([data-mxfs-a]):not([data-mxfs]){display:none!important;}' +
       'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;}';
     (document.head || document.documentElement).appendChild(st);
   }
@@ -237,13 +239,14 @@ enum WebScript {
   var pl = 0;
   function follow(){
     clearInterval(pl); var n = 0;
-    pl = setInterval(function(){ place(); if (++n > 30 || !cur) clearInterval(pl); }, 100);
+    pl = setInterval(function(){ place(); if (++n > 80 || !cur) clearInterval(pl); }, 100);
   }
   function mark(){
     if (!cur) return;
     place();
     css();
     if (!cur.hasAttribute('data-mxfs')) cur.setAttribute('data-mxfs','1');
+    if (cur.parentElement && !cur.parentElement.hasAttribute('data-mxfs-p')) cur.parentElement.setAttribute('data-mxfs-p','1');
     for (var p = cur.parentElement; p; p = p.parentElement) { if (!p.hasAttribute('data-mxfs-a')) { p.setAttribute('data-mxfs-a','1'); if (anc.indexOf(p)<0) anc.push(p); } }
     if (!document.documentElement.hasAttribute('data-mxfs-h')) document.documentElement.setAttribute('data-mxfs-h','1');
   }
@@ -251,7 +254,7 @@ enum WebScript {
     if (mo) mo.disconnect();
     try {
       mo = new MutationObserver(function(){ if (cur) mark(); });
-      mo.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class','style','data-mxfs','data-mxfs-a','data-mxfs-h']});
+      mo.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class','style','data-mxfs','data-mxfs-a','data-mxfs-h','data-mxfs-p']});
     } catch(e){}
   }
   function post(on){ if (window.parent !== window) return; try { window.webkit.messageHandlers.mxfs.postMessage(on); } catch(e){} }
@@ -269,7 +272,7 @@ enum WebScript {
       var bad = [];
       for (var p = cur.parentElement; p; p = p.parentElement) {
         var c = getComputedStyle(p);
-        if (c.transform!=='none' || c.contain!=='none' || c.filter!=='none' || c.perspective!=='none' || c.willChange.indexOf('transform')>=0) bad.push((p.tagName+(p.id?'#'+p.id:'')));
+        if (c.transform!=='none' || c.contain!=='none' || c.filter!=='none' || c.perspective!=='none' || c.willChange.indexOf('transform')>=0 || c.isolation==='isolate' || parseFloat(c.opacity)<1 || c.mixBlendMode!=='normal') bad.push((p.tagName+(p.id?'#'+p.id:'')));
       }
       var t = 'виклик ' + lastRecv + '\nFS ' + cur.tagName + (cur.id?'#'+cur.id:'') + ' rect ' + Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)
         + '\nwin ' + innerWidth+'x'+innerHeight + ' dpr ' + devicePixelRatio + ' vv ' + (vv?(vv.width.toFixed(0)+'x'+vv.height.toFixed(0)+' s'+vv.scale.toFixed(2)+' off '+vv.offsetLeft.toFixed(0)+','+vv.offsetTop.toFixed(0)):'-')
@@ -310,7 +313,7 @@ enum WebScript {
     cur = null;
     if (mo) { mo.disconnect(); mo = null; }
     el.removeAttribute('data-mxfs');
-    anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); }); anc = [];
+    anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); p.removeAttribute('data-mxfs-p'); }); anc = [];
     document.documentElement.removeAttribute('data-mxfs-h');
     ['--mx-l','--mx-t','--mx-w','--mx-h'].forEach(function(k){ document.documentElement.style.removeProperty(k); });
     clearInterval(pl);
