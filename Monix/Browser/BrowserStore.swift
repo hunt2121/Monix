@@ -42,6 +42,7 @@ final class BrowserStore: ObservableObject {
     func select(_ id: UUID) { if fullscreen { current.exitFullscreen(); fullscreen = false }; selectedID = id }
 
     func close(_ id: UUID) {
+        if fullscreen, id == selectedID { fullscreen = false }
         guard let i = tabs.firstIndex(where: { $0.id == id }) else { return }
         tabs.remove(at: i)
         if tabs.isEmpty { newTab(open: false) }

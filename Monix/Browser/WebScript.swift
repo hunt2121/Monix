@@ -117,34 +117,54 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var cur = null, saved = '';
+  var cur = null, anc = [], timer = 0, st = null;
   function post(on){ try { window.webkit.messageHandlers.mxfs.postMessage(on); } catch(e){} }
+  function css(){
+    if (st && st.isConnected) return;
+    st = document.createElement('style');
+    st.textContent =
+      '.__mxfs{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;inset:0!important;box-sizing:border-box!important;}' +
+      '.__mxfs-a{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
+      'html.__mxfs-h,html.__mxfs-h body{overflow:hidden!important;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
   function fire(el){
     ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){
-      try { document.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
       try { if (el) el.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
+      try { document.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
     });
   }
-  function enter(el){
-    el = el || this || document.documentElement;
+  // Подія — після того, як нативна частина змінила розмір вікна сторінки, інакше плеєр міряє стару область.
+  function settle(el){
+    clearTimeout(timer);
+    window.dispatchEvent(new Event('resize'));
+    timer = setTimeout(function(){
+      window.dispatchEvent(new Event('resize'));
+      fire(el);
+      setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250);
+    }, 150);
+  }
+  function enter(){
+    var el = (this && this.nodeType === 1) ? this : document.documentElement;
     if (cur === el) return Promise.resolve();
-    if (cur) leave();
-    cur = el; saved = el.getAttribute('style') || '';
-    el.setAttribute('style', saved + ';position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;');
-    document.documentElement.style.setProperty('overflow','hidden','important');
-    post(true); fire(el);
-    window.dispatchEvent(new Event('resize'));
+    if (cur) unwind(false);
+    css();
+    cur = el; anc = [];
+    for (var p = el.parentElement; p; p = p.parentElement) { p.classList.add('__mxfs-a'); anc.push(p); }
+    el.classList.add('__mxfs');
+    document.documentElement.classList.add('__mxfs-h');
+    post(true); settle(el);
     return Promise.resolve();
   }
-  function leave(){
-    var el = cur; if (!el) return Promise.resolve();
+  function unwind(notify){
+    var el = cur; if (!el) return;
     cur = null;
-    if (saved) el.setAttribute('style', saved); else el.removeAttribute('style');
-    document.documentElement.style.removeProperty('overflow');
-    post(false); fire(el);
-    window.dispatchEvent(new Event('resize'));
-    return Promise.resolve();
+    el.classList.remove('__mxfs');
+    anc.forEach(function(p){ p.classList.remove('__mxfs-a'); }); anc = [];
+    document.documentElement.classList.remove('__mxfs-h');
+    if (notify) { post(false); settle(el); }
   }
+  function leave(){ unwind(true); return Promise.resolve(); }
   function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }
   var E = Element.prototype, D = Document.prototype;
   ['requestFullscreen','webkitRequestFullscreen','webkitRequestFullScreen'].forEach(function(n){ try { E[n] = enter; } catch(e){} });
@@ -157,6 +177,13 @@ enum WebScript {
   def(D,'webkitIsFullScreen',function(){return !!cur;});
   def(D,'fullscreen',function(){return !!cur;});
   window.__monixFsExit = leave;
+  // Вихід при переході на інше відео/сторінку (YouTube — SPA, повного завантаження нема).
+  ['pushState','replaceState'].forEach(function(n){
+    var o = history[n]; if (!o) return;
+    history[n] = function(){ var r = o.apply(this, arguments); if (cur) leave(); return r; };
+  });
+  window.addEventListener('popstate', function(){ if (cur) leave(); });
+  window.addEventListener('pagehide', function(){ if (cur) { cur = null; post(false); } });
 })();
 """#
 
