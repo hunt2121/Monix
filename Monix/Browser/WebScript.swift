@@ -1,0 +1,114 @@
+import Foundation
+
+/// JS, що вводиться у кожну сторінку: синтетичні події миші/клавіатури для курсора з трекпада.
+enum WebScript {
+    static let source = #"""
+(function(){
+  if (window.__monix) return;
+  var M = { down:false, start:null, lastClick:0, lastX:0, lastY:0 };
+  function at(x,y){ return document.elementFromPoint(x,y) || document.body; }
+  function ev(t,x,y,b,extra){
+    var el = at(x,y);
+    var o = {bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:b||0,buttons:M.down?1:0,detail:1};
+    if (extra) for (var k in extra) o[k]=extra[k];
+    el.dispatchEvent(new MouseEvent(t,o));
+    return el;
+  }
+  function caret(x,y){ return document.caretRangeFromPoint ? document.caretRangeFromPoint(x,y) : null; }
+  function isText(el){ return el && ((el.tagName==='INPUT'&&!/^(button|submit|checkbox|radio|file|image|reset|range|color)$/.test(el.type))||el.tagName==='TEXTAREA'); }
+  function editable(el){ return isText(el) || (el && el.isContentEditable); }
+  M.move = function(x,y){
+    ev('mousemove',x,y,0);
+    if (M.down && M.start){
+      var r = caret(x,y);
+      if (r) window.getSelection().setBaseAndExtent(M.start.startContainer,M.start.startOffset,r.startContainer,r.startOffset);
+    }
+  };
+  M.mousedown = function(x,y){
+    M.down = true; M.start = caret(x,y);
+    var el = ev('mousedown',x,y,0);
+    var a = document.activeElement;
+    if (!isText(el) && !(el && el.isContentEditable)) { try{ if (a && a!==document.body) a.blur(); }catch(e){} window.getSelection().removeAllRanges(); }
+    var f = el; while (f && f!==document.body && !(f.tabIndex>=0 || editable(f))) f = f.parentElement;
+    if (f && f!==document.body) { try { var was = (document.activeElement===f); f.focus(); if (isText(f) && !was) { var n=f.value.length; f.setSelectionRange(n,n);} } catch(e){} }
+  };
+  M.mouseup = function(x,y){ ev('mouseup',x,y,0); M.down=false; };
+  M.click = function(x,y,b){
+    if (b===2){ ev('mousedown',x,y,2); ev('mouseup',x,y,2); ev('contextmenu',x,y,2); return; }
+    var now = Date.now(), dbl = (now-M.lastClick<350 && Math.abs(x-M.lastX)<6 && Math.abs(y-M.lastY)<6);
+    M.mousedown(x,y); ev('mouseup',x,y,0); M.down=false;
+    var el = ev('click',x,y,0);
+    if (dbl){
+      ev('dblclick',x,y,0,{detail:2});
+      var s = window.getSelection();
+      if (s.modify && !isText(el)) { s.removeAllRanges(); var r=caret(x,y); if(r){ s.addRange(r); s.modify('move','backward','word'); s.modify('extend','forward','word'); } }
+      else if (isText(el)) { try{ el.select(); }catch(e){} }
+    }
+    M.lastClick = now; M.lastX=x; M.lastY=y;
+  };
+  M.scroll = function(x,y,dx,dy){
+    var el = at(x,y);
+    var w = new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaX:dx,deltaY:dy,deltaMode:0});
+    if (!el.dispatchEvent(w)) return;
+    while (el && el!==document.body && el!==document.documentElement){
+      var cs = getComputedStyle(el);
+      var cy = /(auto|scroll|overlay)/.test(cs.overflowY) && el.scrollHeight>el.clientHeight;
+      var cx = /(auto|scroll|overlay)/.test(cs.overflowX) && el.scrollWidth>el.clientWidth;
+      if (cy||cx){ if(cy) el.scrollTop+=dy; if(cx) el.scrollLeft+=dx; return; }
+      el = el.parentElement;
+    }
+    window.scrollBy(dx,dy);
+  };
+  M.type = function(t){
+    var a = document.activeElement;
+    if (!a || a===document.body){ return false; }
+    var o = {key:t,bubbles:true,cancelable:true};
+    var ok = a.dispatchEvent(new KeyboardEvent('keydown',o));
+    if (ok && editable(a)) document.execCommand('insertText',false,t);
+    a.dispatchEvent(new KeyboardEvent('keyup',o));
+    return true;
+  };
+  M.key = function(k,m){
+    m = m||{};
+    var a = document.activeElement || document.body;
+    var o = {key:k,code:k,bubbles:true,cancelable:true,ctrlKey:!!m.ctrl,altKey:!!m.alt,metaKey:!!m.meta,shiftKey:!!m.shift};
+    var ok = a.dispatchEvent(new KeyboardEvent('keydown',o));
+    if (ok){
+      var ed = editable(a), s = window.getSelection();
+      if (k==='Backspace'){ if(ed) document.execCommand('delete'); }
+      else if (k==='Enter'){
+        if (a.tagName==='TEXTAREA' || (a.isContentEditable)) document.execCommand('insertLineBreak');
+        else if (a.tagName==='INPUT'){ if (a.form){ if (a.form.requestSubmit) a.form.requestSubmit(); else a.form.submit(); } }
+        else if (a.click) a.click();
+      }
+      else if (k==='Tab'){
+        var f = Array.prototype.slice.call(document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')).filter(function(e){return e.tabIndex>=0 && !e.disabled && e.offsetParent!==null;});
+        var i = f.indexOf(a); var n = f[(i+(m.shift?-1:1)+f.length)%f.length]; if(n) n.focus();
+      }
+      else if (k==='Escape'){ if (a.blur) a.blur(); }
+      else if (/^Arrow/.test(k)){
+        if (isText(a)){
+          var p = a.selectionStart, e = a.selectionEnd;
+          if (k==='ArrowLeft') { var q = (p!==e)?p:Math.max(0,p-1); a.setSelectionRange(q,q); }
+          else if (k==='ArrowRight') { var q2 = (p!==e)?e:Math.min(a.value.length,e+1); a.setSelectionRange(q2,q2); }
+          else if (k==='ArrowUp') a.setSelectionRange(0,0);
+          else a.setSelectionRange(a.value.length,a.value.length);
+        } else if (a.isContentEditable && s.modify){
+          var dir = (k==='ArrowLeft'||k==='ArrowUp')?'backward':'forward';
+          s.modify(m.shift?'extend':'move',dir,(k==='ArrowLeft'||k==='ArrowRight')?'character':'line');
+        } else {
+          var d = {ArrowUp:[0,-60],ArrowDown:[0,60],ArrowLeft:[-60,0],ArrowRight:[60,0]}[k]; window.scrollBy(d[0],d[1]);
+        }
+      }
+    }
+    a.dispatchEvent(new KeyboardEvent('keyup',o));
+  };
+  M.selection = function(){ var a=document.activeElement; if (isText(a)) return a.value.substring(a.selectionStart,a.selectionEnd); return String(window.getSelection()); };
+  M.selectAll = function(){ var a=document.activeElement; if (isText(a)) a.select(); else document.execCommand('selectAll'); };
+  M.deleteSel = function(){ document.execCommand('delete'); };
+  M.paste = function(t){ var a=document.activeElement; if (editable(a)) document.execCommand('insertText',false,t); };
+  M.undo = function(){ document.execCommand('undo'); };
+  window.__monix = M;
+})();
+"""#
+}

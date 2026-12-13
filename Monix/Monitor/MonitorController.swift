@@ -1,0 +1,119 @@
+import SwiftUI
+import WebKit
+
+struct HitRegion {
+    var frame: CGRect
+    var z: Int
+    var action: () -> Void
+}
+
+/// Зв'язує курсор з трекпада з елементами браузера на моніторі та сторінкою всередині.
+final class MonitorController: ObservableObject {
+    weak var model: AppModel?
+    private(set) var regions: [String: HitRegion] = [:]
+    private var lastHover = CGPoint.zero
+    private var lastHoverTime = Date.distantPast
+    @Published var hoverID: String?
+
+    func register(_ id: String, frame: CGRect, z: Int, action: @escaping () -> Void) {
+        regions[id] = HitRegion(frame: frame, z: z, action: action)
+    }
+    func unregister(_ id: String) { regions[id] = nil }
+
+    private func hit(at p: CGPoint) -> (String, HitRegion)? {
+        regions.filter { $0.key != "content" && $0.value.frame.contains(p) }.max { $0.value.z < $1.value.z }.map { ($0.key, $0.value) }
+    }
+
+    private var contentFrame: CGRect? { regions["content"]?.frame }
+    private var web: WKWebView? {
+        guard let m = model, !m.browser.current.isStart, m.route != .tabs else { return nil }
+        return m.browser.current.webView
+    }
+    private func local(_ p: CGPoint) -> CGPoint? {
+        guard let f = contentFrame, f.contains(p) else { return nil }
+        return CGPoint(x: p.x - f.minX, y: p.y - f.minY)
+    }
+
+    private func js(_ code: String) { web?.evaluateJavaScript(code, completionHandler: nil) }
+
+    // MARK: курсор
+    func hover(at p: CGPoint) {
+        let h = hit(at: p)?.0
+        if h != hoverID { hoverID = h }
+        guard web != nil, let l = local(p) else { return }
+        let now = Date()
+        if now.timeIntervalSince(lastHoverTime) < 0.03 { return }
+        lastHoverTime = now
+        js("__monix.move(\(Int(l.x)),\(Int(l.y)))")
+    }
+
+    func click(at p: CGPoint, button: Int = 0) {
+        if button == 0, let (_, r) = hit(at: p) { r.action(); return }
+        if let l = local(p) { js("__monix.click(\(Int(l.x)),\(Int(l.y)),\(button))") }
+    }
+
+    func mouseDown(at p: CGPoint) {
+        if hit(at: p) != nil { return }
+        if let l = local(p) { js("__monix.mousedown(\(Int(l.x)),\(Int(l.y)))") }
+    }
+    func mouseUp(at p: CGPoint) {
+        if let l = local(p) { js("__monix.mouseup(\(Int(l.x)),\(Int(l.y)))") }
+    }
+
+    func scroll(at p: CGPoint, dx: CGFloat, dy: CGFloat) {
+        guard let m = model, let l = local(p) else { return }
+        let s = CGFloat(0.8 + m.settings.scrollSpeed * 3.2) * (m.settings.reverseScroll ? -1 : 1)
+        js("__monix.scroll(\(Int(l.x)),\(Int(l.y)),\(Double(-dx * s)),\(Double(-dy * s)))")
+    }
+
+    // MARK: клавіатура
+    func type(_ text: String) {
+        guard let m = model else { return }
+        if !m.mods.isEmpty {
+            shortcut(text.lowercased(), mods: m.mods)
+            m.mods = []
+            return
+        }
+        let esc = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'").replacingOccurrences(of: "\n", with: "\\n")
+        js("__monix.type('\(esc)')")
+    }
+
+    func key(_ name: String) {
+        guard let m = model else { return }
+        let mods = m.mods
+        let flags = "{ctrl:\(mods.contains(.ctrl)),alt:\(mods.contains(.alt)),meta:\(mods.contains(.cmd)),shift:false}"
+        js("__monix.key('\(name)',\(flags))")
+        if !mods.isEmpty { m.mods = [] }
+    }
+
+    func paste() {
+        guard let s = UIPasteboard.general.string else { return }
+        let esc = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'").replacingOccurrences(of: "\n", with: "\\n")
+        js("__monix.paste('\(esc)')")
+    }
+
+    func shortcut(_ k: String, mods: Set<Modifier>) {
+        guard let m = model else { return }
+        if mods.contains(.cmd) {
+            switch k {
+            case "a": js("__monix.selectAll()")
+            case "c": web?.evaluateJavaScript("__monix.selection()") { r, _ in if let s = r as? String { UIPasteboard.general.string = s } }
+            case "x":
+                web?.evaluateJavaScript("__monix.selection()") { [weak self] r, _ in
+                    if let s = r as? String { UIPasteboard.general.string = s; self?.js("__monix.deleteSel()") }
+                }
+            case "v": paste()
+            case "z": js("__monix.undo()")
+            case "l": m.route = .search
+            case "t": m.browser.newTab()
+            case "w": m.browser.close(m.browser.current.id)
+            case "r": m.browser.current.reload()
+            case "[": m.browser.current.goBack()
+            case "]": m.browser.current.goForward()
+            default: break
+            }
+        } else {
+            js("__monix.key('\(k)',{ctrl:\(mods.contains(.ctrl)),alt:\(mods.contains(.alt)),meta:false,shift:false})")
+        }
+    }
+}

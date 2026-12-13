@@ -1,0 +1,69 @@
+import SwiftUI
+import WebKit
+import Combine
+
+final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDelegate, WKUIDelegate {
+    let id = UUID()
+    @Published var title = ""
+    @Published var url: URL?
+    @Published var isLoading = false
+    @Published var canGoBack = false
+    @Published var canGoForward = false
+    @Published var thumbnail: UIImage?
+    var onNewTab: ((URLRequest) -> Void)?
+    var onCommit: ((BrowserTab) -> Void)?
+
+    lazy var webView: WKWebView = {
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.allowsPictureInPictureMediaPlayback = true
+        cfg.defaultWebpagePreferences.preferredContentMode = .desktop
+        cfg.userContentController.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        let w = WKWebView(frame: .zero, configuration: cfg)
+        w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+        w.navigationDelegate = self
+        w.uiDelegate = self
+        w.allowsBackForwardNavigationGestures = false
+        w.isOpaque = true
+        w.scrollView.isScrollEnabled = false   // прокрутка — лише курсором
+        w.scrollView.bounces = false
+        bind(w)
+        return w
+    }()
+
+    private var bag = Set<AnyCancellable>()
+    private func bind(_ w: WKWebView) {
+        w.publisher(for: \.url).receive(on: DispatchQueue.main).sink { [weak self] in self?.url = $0 }.store(in: &bag)
+        w.publisher(for: \.title).receive(on: DispatchQueue.main).sink { [weak self] in self?.title = $0 ?? "" }.store(in: &bag)
+        w.publisher(for: \.isLoading).receive(on: DispatchQueue.main).sink { [weak self] in self?.isLoading = $0 }.store(in: &bag)
+        w.publisher(for: \.canGoBack).receive(on: DispatchQueue.main).sink { [weak self] in self?.canGoBack = $0 }.store(in: &bag)
+        w.publisher(for: \.canGoForward).receive(on: DispatchQueue.main).sink { [weak self] in self?.canGoForward = $0 }.store(in: &bag)
+    }
+
+    var isStart: Bool { url == nil && !isLoading }
+    var host: String {
+        guard let h = url?.host else { return "" }
+        return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
+    }
+    var displayTitle: String { title.isEmpty ? (host.isEmpty ? "Початкова сторінка" : host) : title }
+
+    func load(_ u: URL) { webView.load(URLRequest(url: u)) }
+    func goBack() { if canGoBack { webView.goBack() } else if url != nil { webView.stopLoading(); url = nil; title = "" } }
+    func goForward() { if canGoForward { webView.goForward() } }
+    func reload() { if url != nil { webView.reload() } }
+
+    func snapshot(size: CGSize) {
+        guard url != nil, webView.window != nil || webView.superview != nil else { return }
+        let cfg = WKSnapshotConfiguration()
+        cfg.snapshotWidth = 480
+        webView.takeSnapshot(with: cfg) { [weak self] img, _ in DispatchQueue.main.async { if let img { self?.thumbnail = img } } }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { onCommit?(self); snapshot(size: .zero) }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        onNewTab?(navigationAction.request)
+        return nil
+    }
+}

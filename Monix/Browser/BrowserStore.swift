@@ -1,0 +1,57 @@
+import SwiftUI
+import Combine
+
+final class BrowserStore: ObservableObject {
+    @Published var tabs: [BrowserTab] = []
+    @Published var selectedID: UUID?
+    @Published var leftSidebar = false
+    @Published var rightSidebar = true
+
+    private let settings: SettingsStore
+    private let favorites: FavoritesStore
+    private var bag = Set<AnyCancellable>()
+
+    init(settings: SettingsStore, favorites: FavoritesStore) {
+        self.settings = settings; self.favorites = favorites
+        newTab(open: false)
+    }
+
+    var current: BrowserTab { tabs.first { $0.id == selectedID } ?? tabs[0] }
+
+    @discardableResult
+    func newTab(open: Bool = true) -> BrowserTab {
+        let t = BrowserTab()
+        t.onNewTab = { [weak self] req in
+            let nt = self?.newTab()
+            if let u = req.url { nt?.load(u) }
+        }
+        t.onCommit = { [weak self] tab in
+            if let u = tab.url?.absoluteString { self?.favorites.addHistory(title: tab.title, url: u) }
+        }
+        t.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
+        tabs.append(t); selectedID = t.id
+        if open, settings.homePage == .blank { t.load(URL(string: "about:blank")!) }
+        return t
+    }
+
+    func select(_ id: UUID) { selectedID = id }
+
+    func close(_ id: UUID) {
+        guard let i = tabs.firstIndex(where: { $0.id == id }) else { return }
+        tabs.remove(at: i)
+        if tabs.isEmpty { newTab(open: false) }
+        else if selectedID == id { selectedID = tabs[min(i, tabs.count - 1)].id }
+    }
+
+    /// Адреса або пошуковий запит.
+    func resolve(_ input: String) -> URL? {
+        let s = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty else { return nil }
+        if s.contains("://"), let u = URL(string: s) { return u }
+        if !s.contains(" "), s.contains("."), let u = URL(string: "https://" + s) { return u }
+        return settings.searchEngine.url(for: s)
+    }
+
+    func go(_ input: String) { if let u = resolve(input) { current.load(u) } }
+    func goHome() { current.webView.stopLoading(); current.url = nil; current.title = "" }
+}
