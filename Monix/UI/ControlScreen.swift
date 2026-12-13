@@ -14,7 +14,6 @@ struct ControlScreen: View {
             AddressRow(browser: browser, height: 48)
             Spacer().frame(height: Theme.gap)
             BottomBar(height: 62)
-            if model.keyboardOn { ModifierRow().padding(.horizontal, -m + 6).padding(.top, 4) }
         }
         .padding(.horizontal, m)
         .background(KeyCapture(active: model.route == .control).frame(width: 0, height: 0))

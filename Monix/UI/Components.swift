@@ -79,38 +79,3 @@ struct BottomBar: View {
         }.buttonStyle(.plain)
     }
 }
-
-/// Ряд клавіш над клавіатурою: esc tab ⌃ ⌥ ⌘ ← ↑ ↓ → і сховати клавіатуру.
-struct ModifierRow: View {
-    @EnvironmentObject var model: AppModel
-    var body: some View {
-        HStack(spacing: 4) {
-            key("esc") { model.monitor.key("Escape") }
-            key("tab") { model.monitor.key("Tab") }
-            mod("⌃", .ctrl); mod("⌥", .alt); mod("⌘", .cmd)
-            key("←") { model.monitor.key("ArrowLeft") }
-            key("↑") { model.monitor.key("ArrowUp") }
-            key("↓") { model.monitor.key("ArrowDown") }
-            key("→") { model.monitor.key("ArrowRight") }
-            Button { model.keyboardOn = false } label: {
-                Image(systemName: "keyboard.chevron.compact.down").font(.system(size: 14)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 44).background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
-            }.buttonStyle(.plain)
-        }
-        .padding(.horizontal, 6)
-    }
-
-    private func key(_ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Text(t).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 44).background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
-        }.buttonStyle(.plain)
-    }
-    private func mod(_ t: String, _ m: Modifier) -> some View {
-        let on = model.mods.contains(m)
-        return Button { model.toggleMod(m) } label: {
-            Text(t).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 44).background(on ? Theme.blue : Theme.raised, in: RoundedRectangle(cornerRadius: 8))
-        }.buttonStyle(.plain)
-    }
-}
