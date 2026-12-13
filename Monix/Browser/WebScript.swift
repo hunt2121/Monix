@@ -211,7 +211,7 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0;
+  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0, reqEl = null, scr = null;
   // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
     if (st && st.isConnected) return;
@@ -311,9 +311,27 @@ enum WebScript {
       setTimeout(function(){ window.dispatchEvent(new Event('resize')); debug(); }, 250);
     }, 100);
   }
+  // Ховання сторінки скорочує документ і скидає прокрутку: запам'ятовуємо позицію вікна й предків та повертаємо після виходу.
+  function saveScroll(el){
+    try {
+      scr = { x: window.scrollX, y: window.scrollY, list: [] };
+      for (var p = el.parentElement; p; p = p.parentElement) scr.list.push([p, p.scrollTop, p.scrollLeft]);
+    } catch(e){ scr = null; }
+  }
+  function restoreScroll(){
+    var s = scr; scr = null; if (!s) return;
+    function apply(){
+      try {
+        s.list.forEach(function(a){ a[0].scrollTop = a[1]; a[0].scrollLeft = a[2]; });
+        window.scrollTo({left:s.x, top:s.y, behavior:'instant'});
+      } catch(e){}
+    }
+    apply(); requestAnimationFrame(apply); setTimeout(apply,120); setTimeout(apply,400);
+  }
   function enter(){
     var recv = (this && this.nodeType === 1) ? this : null;
     var el = recv || document.documentElement;
+    var asked = el;
     if (el === document.documentElement || el === document.body) {
       // YouTube просить повний екран для всієї сторінки: розгортаємо сам плеєр.
       var yt = document.querySelector('.html5-video-player');
@@ -321,21 +339,24 @@ enum WebScript {
     }
     lastRecv = (recv ? recv.tagName + (recv.id ? '#' + recv.id : '') : 'не елемент') + (el !== recv ? ' -> ' + el.tagName + (el.id ? '#' + el.id : '') : '');
     if (cur === el) return Promise.resolve();
-    if (cur) unwind(false);
-    cur = el; anc = []; samples = []; t0 = Date.now();
+    if (cur) unwind(false, false);
+    saveScroll(el);
+    cur = el; reqEl = asked; anc = []; samples = []; t0 = Date.now();
     mark(); watch(); follow();
     post(true);
     settle(el);
     if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
     return Promise.resolve();
   }
-  function unwind(notify){
+  function unwind(notify, restore){
     var el = cur; if (!el) return;
     cur = null;
     if (mo) { mo.disconnect(); mo = null; }
     el.removeAttribute('data-mxfs');
     anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); p.removeAttribute('data-mxfs-p'); }); anc = [];
     document.documentElement.removeAttribute('data-mxfs-h');
+    reqEl = null;
+    if (restore !== false) restoreScroll(); else scr = null;
     ['--mx-l','--mx-t','--mx-w','--mx-h'].forEach(function(k){ document.documentElement.style.removeProperty(k); });
     clearInterval(pl);
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
@@ -359,9 +380,9 @@ enum WebScript {
   ['exitFullscreen','webkitExitFullscreen','webkitCancelFullScreen'].forEach(function(n){ try { D[n] = leave; } catch(e){} });
   def(D,'fullscreenEnabled',function(){return true;});
   def(D,'webkitFullscreenEnabled',function(){return true;});
-  def(D,'fullscreenElement',function(){return cur;});
-  def(D,'webkitFullscreenElement',function(){return cur;});
-  def(D,'webkitCurrentFullScreenElement',function(){return cur;});
+  def(D,'fullscreenElement',function(){return cur ? (reqEl || cur) : null;});
+  def(D,'webkitFullscreenElement',function(){return cur ? (reqEl || cur) : null;});
+  def(D,'webkitCurrentFullScreenElement',function(){return cur ? (reqEl || cur) : null;});
   def(D,'webkitIsFullScreen',function(){return !!cur;});
   def(D,'fullscreen',function(){return !!cur;});
   window.__monixFsExit = leave;
