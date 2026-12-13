@@ -243,7 +243,7 @@ enum WebScript {
       try { document.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
     });
   }
-  // Діагностика на екрані (12 с): розміри елемента, вікна, масштаб — щоб бачити, чому розтягує «дивно».
+  // Діагностика: звіт іде в застосунок (Налаштування → Діагностика): розміри елемента, вікна, масштаб — щоб бачити, чому розтягує «дивно».
   function debug(){
     try {
       if (!cur) return;
@@ -257,10 +257,7 @@ enum WebScript {
         + '\nwin ' + innerWidth+'x'+innerHeight + ' dpr ' + devicePixelRatio + ' vv ' + (vv?(vv.width.toFixed(0)+'x'+vv.height.toFixed(0)+' s'+vv.scale.toFixed(2)+' off '+vv.offsetLeft.toFixed(0)+','+vv.offsetTop.toFixed(0)):'-')
         + '\npos ' + cs.position + ' w ' + cs.width + ' h ' + cs.height + ' transform ' + cs.transform
         + '\nанс.з transform/contain: ' + (bad.join(' > ')||'немає');
-      if (!dbgEl) { dbgEl = document.createElement('pre'); dbgEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;margin:0;padding:6px 8px;background:rgba(0,0,0,.75);color:#7f7;font:12px/1.3 monospace;pointer-events:none;white-space:pre;'; }
-      dbgEl.textContent = t;
-      if (!dbgEl.isConnected) document.documentElement.appendChild(dbgEl);
-      clearTimeout(dbgTimer); dbgTimer = setTimeout(function(){ if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl); }, 12000);
+      try { window.webkit.messageHandlers.mxdbg.postMessage((window.parent!==window?'[iframe] ':'')+location.host+'\n'+t); } catch(e){}
     } catch(e){}
   }
   function settle(el){

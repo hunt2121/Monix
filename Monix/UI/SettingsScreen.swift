@@ -37,6 +37,10 @@ struct SettingsScreen: View {
                     }
                     row("Зараз") { value(model.externalInfo) }
                 }
+                section("Діагностика повного екрана") {
+                    Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.dim)
+                        .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                }
                 section("Фонове відтворення") {
                     row("Блокування екрана не зупиняє відео") { Toggle("", isOn: $s.backgroundPlayback).labelsHidden().tint(Theme.green) }
                 }

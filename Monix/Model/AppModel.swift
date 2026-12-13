@@ -12,6 +12,8 @@ final class AppModel: ObservableObject {
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
+    /// Звіт останнього повного екрана (розміри елемента й вікна) для налагодження.
+    @Published var fsReport = "Ще не було: розгорніть відео на весь екран"
 
     let settings = SettingsStore()
     let favorites = FavoritesStore()

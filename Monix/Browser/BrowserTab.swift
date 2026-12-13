@@ -42,6 +42,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         cfg.defaultWebpagePreferences.preferredContentMode = .desktop
         Self.install(on: cfg.userContentController, screen: screenSize)
         cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
+        cfg.userContentController.add(ReportHandler { AppModel.shared.fsReport = $0 }, name: "mxdbg")
         let w = WKWebView(frame: CGRect(origin: .zero, size: initialSize), configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
         w.navigationDelegate = self
@@ -100,5 +101,13 @@ final class FullscreenHandler: NSObject, WKScriptMessageHandler {
     init(_ f: @escaping (Bool) -> Void) { self.f = f }
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         DispatchQueue.main.async { self.f((m.body as? Bool) ?? false) }
+    }
+}
+
+final class ReportHandler: NSObject, WKScriptMessageHandler {
+    let f: (String) -> Void
+    init(_ f: @escaping (String) -> Void) { self.f = f }
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        if let t = m.body as? String { DispatchQueue.main.async { self.f(t) } }
     }
 }
