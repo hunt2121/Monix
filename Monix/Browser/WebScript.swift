@@ -211,15 +211,30 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var cur = null, anc = [], timer = 0, st = null;
+  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0;
+  // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
     if (st && st.isConnected) return;
     st = document.createElement('style');
     st.textContent =
-      '.__mxfs{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;inset:0!important;box-sizing:border-box!important;}' +
-      '.__mxfs-a{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
-      'html.__mxfs-h,html.__mxfs-h body{overflow:hidden!important;}';
+      '[data-mxfs]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;inset:0!important;box-sizing:border-box!important;}' +
+      '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
+      'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;}';
     (document.head || document.documentElement).appendChild(st);
+  }
+  function mark(){
+    if (!cur) return;
+    css();
+    if (!cur.hasAttribute('data-mxfs')) cur.setAttribute('data-mxfs','1');
+    for (var p = cur.parentElement; p; p = p.parentElement) { if (!p.hasAttribute('data-mxfs-a')) { p.setAttribute('data-mxfs-a','1'); if (anc.indexOf(p)<0) anc.push(p); } }
+    if (!document.documentElement.hasAttribute('data-mxfs-h')) document.documentElement.setAttribute('data-mxfs-h','1');
+  }
+  function watch(){
+    if (mo) mo.disconnect();
+    try {
+      mo = new MutationObserver(function(){ if (cur) mark(); });
+      mo.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class','style','data-mxfs','data-mxfs-a','data-mxfs-h']});
+    } catch(e){}
   }
   function fire(el){
     ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){
@@ -227,24 +242,41 @@ enum WebScript {
       try { document.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
     });
   }
+  // Діагностика на екрані (12 с): розміри елемента, вікна, масштаб — щоб бачити, чому розтягує «дивно».
+  function debug(){
+    try {
+      if (!cur) return;
+      var r = cur.getBoundingClientRect(), cs = getComputedStyle(cur), vv = window.visualViewport;
+      var bad = [];
+      for (var p = cur.parentElement; p; p = p.parentElement) {
+        var c = getComputedStyle(p);
+        if (c.transform!=='none' || c.contain!=='none' || c.filter!=='none' || c.perspective!=='none' || c.willChange.indexOf('transform')>=0) bad.push((p.tagName+(p.id?'#'+p.id:'')));
+      }
+      var t = 'FS ' + cur.tagName + (cur.id?'#'+cur.id:'') + ' rect ' + Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)
+        + '\nwin ' + innerWidth+'x'+innerHeight + ' dpr ' + devicePixelRatio + ' vv ' + (vv?(vv.width.toFixed(0)+'x'+vv.height.toFixed(0)+' s'+vv.scale.toFixed(2)+' off '+vv.offsetLeft.toFixed(0)+','+vv.offsetTop.toFixed(0)):'-')
+        + '\npos ' + cs.position + ' w ' + cs.width + ' h ' + cs.height + ' transform ' + cs.transform
+        + '\nанс.з transform/contain: ' + (bad.join(' > ')||'немає');
+      if (!dbgEl) { dbgEl = document.createElement('pre'); dbgEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;margin:0;padding:6px 8px;background:rgba(0,0,0,.75);color:#7f7;font:12px/1.3 monospace;pointer-events:none;white-space:pre;'; }
+      dbgEl.textContent = t;
+      if (!dbgEl.isConnected) document.documentElement.appendChild(dbgEl);
+      clearTimeout(dbgTimer); dbgTimer = setTimeout(function(){ if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl); }, 12000);
+    } catch(e){}
+  }
   function settle(el){
     clearTimeout(timer);
     window.dispatchEvent(new Event('resize'));
     timer = setTimeout(function(){
       window.dispatchEvent(new Event('resize'));
       fire(el);
-      setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250);
+      setTimeout(function(){ window.dispatchEvent(new Event('resize')); debug(); }, 250);
     }, 100);
   }
   function enter(){
     var el = (this && this.nodeType === 1) ? this : document.documentElement;
     if (cur === el) return Promise.resolve();
     if (cur) unwind(false);
-    css();
     cur = el; anc = [];
-    for (var p = el.parentElement; p; p = p.parentElement) { p.classList.add('__mxfs-a'); anc.push(p); }
-    el.classList.add('__mxfs');
-    document.documentElement.classList.add('__mxfs-h');
+    mark(); watch();
     settle(el);
     if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
     return Promise.resolve();
@@ -252,21 +284,22 @@ enum WebScript {
   function unwind(notify){
     var el = cur; if (!el) return;
     cur = null;
-    el.classList.remove('__mxfs');
-    anc.forEach(function(p){ p.classList.remove('__mxfs-a'); }); anc = [];
-    document.documentElement.classList.remove('__mxfs-h');
+    if (mo) { mo.disconnect(); mo = null; }
+    el.removeAttribute('data-mxfs');
+    anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); }); anc = [];
+    document.documentElement.removeAttribute('data-mxfs-h');
+    if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     if (notify) settle(el);
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
     if (el.tagName === 'IFRAME' && el.contentWindow) { try { el.contentWindow.postMessage({__mxfs:1,op:'exit'},'*'); } catch(e){} }
   }
-  // Плеєр у iframe: розтягуємо сам iframe у батьківській сторінці, інакше «повний екран» буде в межах малого фрейма.
   window.addEventListener('message', function(e){
     var d = e.data; if (!d || d.__mxfs!==1) return;
     if (d.op==='enter') {
       var fr = Array.prototype.slice.call(document.querySelectorAll('iframe')).filter(function(f){ return f.contentWindow===e.source; })[0];
       if (fr) enter.call(fr);
     } else if (d.op==='leave') { if (cur && cur.tagName==='IFRAME') unwind(true); }
-    else if (d.op==='exit') { if (cur && e.source===window.parent) { var c=cur; cur=null; c.classList.remove('__mxfs'); anc.forEach(function(p){ p.classList.remove('__mxfs-a'); }); anc=[]; document.documentElement.classList.remove('__mxfs-h'); settle(c); } }
+    else if (d.op==='exit') { if (cur && e.source===window.parent) unwind(true); }
   });
   function leave(){ unwind(true); return Promise.resolve(); }
   function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }
