@@ -77,7 +77,7 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     /// Режим екрана на першому підключенні встановлюється вже після створення сцени: підганяємо вікно під нові межі.
-    func windowScene(_ windowScene: UIWindowScene, didUpdateCoordinateSpace previousCoordinateSpace: UICoordinateSpace, interfaceOrientation previousInterfaceOrientation: UIInterfaceOrientation, traitCollection previousTraitCollection: UITraitCollection) {
+    func windowScene(_ windowScene: UIWindowScene, didUpdate previousCoordinateSpace: UICoordinateSpace, interfaceOrientation previousInterfaceOrientation: UIInterfaceOrientation, traitCollection previousTraitCollection: UITraitCollection) {
         refit(windowScene)
     }
 

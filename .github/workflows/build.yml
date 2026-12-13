@@ -12,10 +12,12 @@ jobs:
       - run: brew install xcodegen
       - run: xcodegen generate
       - name: Build (unsigned, device)
+        shell: bash
         run: |
+          set -o pipefail
           xcodebuild -project Monix.xcodeproj -scheme Monix -configuration Release -sdk iphoneos \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 120
-          test -d build/Build/Products/Release-iphoneos/Monix.app
+          test -x build/Build/Products/Release-iphoneos/Monix.app/Monix
       - name: Package IPA
         run: |
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Monix.app Payload/
