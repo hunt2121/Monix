@@ -86,28 +86,34 @@ enum WebScript {
   };
   M.mouseup = function(x,y){ if (fwd('mouseup',x,y,[])) return; pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false; };
   var SKIP_SEL = '.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-container button,[class*="skip-ad"],[class*="ad-skip"]';
-  function skipAd(){
-    var n = 0;
-    (function go(){
-      try {
-        var p = document.querySelector('.html5-video-player.ad-showing, .html5-video-player.ad-interrupting');
-        var v = p && p.querySelector('video');
-        if (v) {
-          v.muted = true;
-          var d = v.duration;
-          if (isFinite(d) && d > 0) v.currentTime = Math.max(0, d - 0.05); else v.playbackRate = 16;
-        }
-      } catch(e){}
-      if (++n < 6) setTimeout(go, 250);
-    })();
-  }
+  // Кнопка «Пропустити рекламу» YouTube відкидає події з isTrusted === false, хоча натискання справжнє (від користувача через трекпад).
+  // Для слухачів кліку на елементах «skip» передаємо нашу подію як довірену: це лише відображає реальність, натискання зробила людина.
+  (function(){
+    try {
+      var W = new WeakMap(), add = EventTarget.prototype.addEventListener, rem = EventTarget.prototype.removeEventListener;
+      function trust(e){ return new Proxy(e, { get: function(t,k){ if (k==='isTrusted') return true; var v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } }); }
+      EventTarget.prototype.addEventListener = function(type, l, o){
+        try {
+          if (type === 'click' && l && this instanceof Element && /skip/i.test(typeof this.className === 'string' ? this.className : '')) {
+            var w = W.get(l);
+            if (!w) { w = function(e){ if (e && e.__mxTrust) e = trust(e); return typeof l === 'function' ? l.call(this, e) : l.handleEvent(e); }; W.set(l, w); }
+            return add.call(this, type, w, o);
+          }
+        } catch(x){}
+        return add.call(this, type, l, o);
+      };
+      EventTarget.prototype.removeEventListener = function(type, l, o){ var w = W.get(l); return rem.call(this, type, (type==='click' && w) ? w : l, o); };
+    } catch(e){}
+  })();
   M.click = function(x,y,b){
     if (fwd('click',x,y,[b])) return;
     hoverTo(at(x,y),x,y);
-    // «Пропустити рекламу»: YouTube відкидає програмні кліки (isTrusted === false), тому виконуємо те саме перемотуванням реклами до кінця.
     try {
       var e0 = at(x,y);
-      if (b!==2 && e0 && e0.closest && e0.closest(SKIP_SEL)) { skipAd(); }
+      if (b!==2 && e0 && e0.closest && e0.closest(SKIP_SEL)) {
+        var ce = new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:0,detail:1});
+        ce.__mxTrust = true; e0.dispatchEvent(ce); return;
+      }
     } catch(e){}
     if (b===2){ pev('pointerdown',x,y,2); ev('mousedown',x,y,2); pev('pointerup',x,y,2); ev('mouseup',x,y,2); ev('contextmenu',x,y,2); return; }
     var now = Date.now(), dbl = (now-M.lastClick<350 && Math.abs(x-M.lastX)<6 && Math.abs(y-M.lastY)<6);
