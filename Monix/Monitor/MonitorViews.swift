@@ -59,16 +59,16 @@ struct MonitorView: View {
         ZStack(alignment: .topLeading) {
             Color.white
             VStack(spacing: 0) {
-                MonitorToolbar(tab: tab); MonitorTabStrip()
+                if !browser.fullscreen { MonitorToolbar(tab: tab); MonitorTabStrip() }
                 HStack(spacing: 0) {
-                    if browser.leftSidebar { LeftSidebar() }
+                    if browser.leftSidebar, !browser.fullscreen { LeftSidebar() }
                     ZStack {
                         if tab.isStart { StartPage() } else { WebHost(tab: tab).id(tab.id) }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .hit("content")
-                    if browser.rightSidebar { RightSidebar() }
+                    if browser.rightSidebar, !browser.fullscreen { RightSidebar() }
                 }
             }
             if model.route == .tabs { TabOverview() }

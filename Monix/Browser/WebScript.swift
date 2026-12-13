@@ -236,6 +236,7 @@ enum WebScript {
       mo.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class','style','data-mxfs','data-mxfs-a','data-mxfs-h']});
     } catch(e){}
   }
+  function post(on){ if (window.parent !== window) return; try { window.webkit.messageHandlers.mxfs.postMessage(on); } catch(e){} }
   function fire(el){
     ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){
       try { if (el) el.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
@@ -277,6 +278,7 @@ enum WebScript {
     if (cur) unwind(false);
     cur = el; anc = [];
     mark(); watch();
+    post(true);
     settle(el);
     if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
     return Promise.resolve();
@@ -289,6 +291,7 @@ enum WebScript {
     anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); }); anc = [];
     document.documentElement.removeAttribute('data-mxfs-h');
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
+    post(false);
     if (notify) settle(el);
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
     if (el.tagName === 'IFRAME' && el.contentWindow) { try { el.contentWindow.postMessage({__mxfs:1,op:'exit'},'*'); } catch(e){} }

@@ -80,6 +80,7 @@ final class MonitorController: ObservableObject {
 
     func key(_ name: String) {
         guard let m = model else { return }
+        if m.browser.fullscreen, name == "Escape" { m.browser.current.exitFullscreen(); return }
         let mods = m.mods
         let flags = "{ctrl:\(mods.contains(.ctrl)),alt:\(mods.contains(.alt)),meta:\(mods.contains(.cmd)),shift:false}"
         js("__monix.key('\(name)',\(flags))")
