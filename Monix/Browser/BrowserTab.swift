@@ -14,6 +14,24 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     var onCommit: ((BrowserTab) -> Void)?
     /// Розмір області сторінки на моніторі: щоб сторінка з першого кадру верстала десктоп, а не мобільну версію.
     var initialSize = CGSize(width: 1920, height: 994)
+    /// Фіксований розмір екрана (роздільність монітора), який бачать сайти.
+    var screenSize = CGSize(width: 1920, height: 1080)
+
+    private static func install(on c: WKUserContentController, screen: CGSize) {
+        c.removeAllUserScripts()
+        c.addUserScript(WKUserScript(source: WebScript.screenSetup(screen), injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        c.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        c.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        c.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    }
+
+    /// Нова роздільність: оновити розмір екрана для сайтів (діє для поточної сторінки та наступних).
+    func applyScreen(_ size: CGSize) {
+        screenSize = size
+        initialSize = CGSize(width: size.width, height: size.height - 86)
+        Self.install(on: webView.configuration.userContentController, screen: size)
+        webView.evaluateJavaScript(WebScript.screenSetup(size), completionHandler: nil)
+    }
 
     lazy var webView: WKWebView = {
         let cfg = WKWebViewConfiguration()
@@ -21,9 +39,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = true
         cfg.defaultWebpagePreferences.preferredContentMode = .desktop
-        cfg.userContentController.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        cfg.userContentController.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        cfg.userContentController.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        Self.install(on: cfg.userContentController, screen: screenSize)
         let w = WKWebView(frame: CGRect(origin: .zero, size: initialSize), configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
         w.navigationDelegate = self

@@ -61,11 +61,11 @@ struct BottomBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            escItem()
             item(.keyboard, selected: model.keyboardOn) { model.toggleKeyboard() }
             item(.paste) { model.monitor.paste() }
             item(.star) { model.browser.goHome() }
             item(.plus) { model.browser.newTab() }
-            escItem()
             item(.gear) { model.route = .settings }
         }
         .frame(height: height)
@@ -73,7 +73,7 @@ struct BottomBar: View {
 
     private func escItem() -> some View {
         Button { model.monitor.key("Escape") } label: {
-            Text("esc").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.faint)
+            Text("ESC").font(.system(size: 13, weight: .semibold)).tracking(0.6).foregroundStyle(Theme.faint)
                 .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain)
     }

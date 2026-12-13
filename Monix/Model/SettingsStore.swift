@@ -1,12 +1,13 @@
 import SwiftUI
 
 enum Resolution: String, CaseIterable, Identifiable {
-    case p720 = "720p", p1080 = "1080p", p4k = "4K"
+    case p720 = "720p", p1080 = "1080p", p1440 = "1440p", p4k = "4K"
     var id: String { rawValue }
     var size: CGSize {
         switch self {
         case .p720: return CGSize(width: 1280, height: 720)
         case .p1080: return CGSize(width: 1920, height: 1080)
+        case .p1440: return CGSize(width: 2560, height: 1440)
         case .p4k: return CGSize(width: 3840, height: 2160)
         }
     }

@@ -113,6 +113,8 @@ enum WebScript {
 """#
 
     /// Видає браузер за Safari на macOS: iPhone-ознаки (platform, дотики, вендор) підміняються на «Mac».
+    static func screenSetup(_ size: CGSize) -> String { "window.__mxScreen=[\(Int(size.width)),\(Int(size.height))];" }
+
     static let macSpoof = #"""
 (function(){
   if (window.__mxmac) return; window.__mxmac = true;
@@ -130,6 +132,10 @@ enum WebScript {
   });
   try { window.TouchEvent = undefined; window.Touch = undefined; window.TouchList = undefined; } catch(e){}
   try { def(window,'orientation',undefined); } catch(e){}
+  // Екран фіксованого розміру й DPR = 1: сайти не рендеряться в ×2/×3, навіть якщо зовнішній екран «ретіна».
+  function scr(n, i){ try { Object.defineProperty(Screen.prototype, n, {get:function(){ var s = window.__mxScreen || [1920,1080]; return s[i]; }, configurable:true}); } catch(e){} }
+  scr('width',0); scr('availWidth',0); scr('height',1); scr('availHeight',1);
+  try { Object.defineProperty(window,'devicePixelRatio',{get:function(){return 1;}, configurable:true}); } catch(e){}
   // Масштаб 100%: ширина розкладки = ширина вікна (інакше iOS верстає на ~980 px і зменшує/збільшує сторінку).
   function vp(){
     try {

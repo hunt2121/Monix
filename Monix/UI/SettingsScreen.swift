@@ -69,6 +69,6 @@ struct SettingsScreen: View {
                 }.buttonStyle(.plain)
             }
         }
-        .padding(2).frame(width: 180).background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
+        .padding(2).frame(width: 232).background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
     }
 }

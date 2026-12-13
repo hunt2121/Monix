@@ -14,6 +14,7 @@ final class BrowserStore: ObservableObject {
     init(settings: SettingsStore, favorites: FavoritesStore) {
         self.settings = settings; self.favorites = favorites
         newTab(open: false)
+        settings.$resolution.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] r in self?.tabs.forEach { $0.applyScreen(r.size) } }.store(in: &bag)
     }
 
     var current: BrowserTab { tabs.first { $0.id == selectedID } ?? tabs[0] }
@@ -22,7 +23,7 @@ final class BrowserStore: ObservableObject {
     func newTab(open: Bool = true) -> BrowserTab {
         let t = BrowserTab()
         let r = settings.resolution.size
-        t.initialSize = CGSize(width: r.width, height: r.height - 86)
+        t.screenSize = r; t.initialSize = CGSize(width: r.width, height: r.height - 86)
         t.onNewTab = { [weak self] req in
             let nt = self?.newTab()
             if let u = req.url { nt?.load(u) }
