@@ -88,16 +88,22 @@ enum WebScript {
   M.click = function(x,y,b){
     if (fwd('click',x,y,[b])) return;
     hoverTo(at(x,y),x,y);
+    // Кнопки, що відкидають програмні події (YouTube «Пропустити рекламу»: isTrusted === false): справжнє торкання через застосунок.
+    try {
+      var el0 = at(x,y);
+      var sk = el0 && el0.closest && el0.closest('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-container button,[class*="skip-ad"],[class*="ad-skip"]');
+      if (b!==2 && sk && window === window.top && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mxtap) {
+        M.trusted = 0;
+        window.webkit.messageHandlers.mxtap.postMessage(Math.round(x) + ',' + Math.round(y));
+        setTimeout(function(){ if (!M.trusted && sk.isConnected && sk.offsetParent !== null) { try { sk.click(); } catch(e){} } }, 700);
+        return;
+      }
+    } catch(e){}
     if (b===2){ pev('pointerdown',x,y,2); ev('mousedown',x,y,2); pev('pointerup',x,y,2); ev('mouseup',x,y,2); ev('contextmenu',x,y,2); return; }
     var now = Date.now(), dbl = (now-M.lastClick<350 && Math.abs(x-M.lastX)<6 && Math.abs(y-M.lastY)<6);
     M.mousedown(x,y); pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false;
     var el = at(x,y);
     if (window.PointerEvent) { try { el.dispatchEvent(new PointerEvent('click',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:0,detail:1,pointerId:1,pointerType:'mouse',isPrimary:true})); } catch(e){ ev('click',x,y,0); } } else ev('click',x,y,0);
-    // YouTube: кнопка «Пропустити рекламу» може ігнорувати наші події. Якщо вона лишилась на місці, натискаємо її звичайним click().
-    try {
-      var sk = el.closest && el.closest('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-container button,[class*="skip-ad"],[class*="ad-skip"]');
-      if (sk) setTimeout(function(){ if (sk.isConnected && sk.offsetParent !== null) { try { sk.click(); } catch(e){} } }, 80);
-    } catch(e){}
     if (dbl){
       ev('dblclick',x,y,0,{detail:2});
       var s = window.getSelection();
@@ -169,6 +175,7 @@ enum WebScript {
   M.deleteSel = function(){ document.execCommand('delete'); };
   M.paste = function(t){ var a=document.activeElement; if (editable(a)) document.execCommand('insertText',false,t); };
   M.undo = function(){ document.execCommand('undo'); };
+  document.addEventListener('click', function(e){ if (e.isTrusted) M.trusted = Date.now(); }, true);
   window.__monix = M;
 })();
 """#
@@ -226,6 +233,7 @@ enum WebScript {
       '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;isolation:auto!important;opacity:1!important;mix-blend-mode:normal!important;mask:none!important;-webkit-mask:none!important;container-type:normal!important;}' +
       // Ховаємо все зайве: сусідів предків (шапка, бічні колонки, коментарі), крім вмісту найближчого батька.
       '[data-mxfs-a]:not([data-mxfs-p])>*:not([data-mxfs-a]):not([data-mxfs]){display:none!important;}' +
+      'video[data-mxfs]{object-fit:contain!important;}' +
       'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;background:#000!important;}';
     (document.head || document.documentElement).appendChild(st);
   }
@@ -354,6 +362,7 @@ enum WebScript {
     mark(); watch(); follow();
     post(true);
     settle(el);
+    try { var vb = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (vb) vb.dispatchEvent(new Event('webkitbeginfullscreen')); } catch(e){}
     if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
     return Promise.resolve();
   }
@@ -370,6 +379,7 @@ enum WebScript {
     clearInterval(pl);
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     post(false);
+    try { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } catch(e){}
     if (notify) settle(el);
     if (notify) { try { window.webkit.messageHandlers.mxdbg.postMessage('ВИХІД '+location.host+'\nвикликів: '+calls.join('; ')); } catch(e){} }
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
@@ -396,6 +406,28 @@ enum WebScript {
   def(D,'webkitIsFullScreen',function(){return !!cur;});
   def(D,'fullscreen',function(){return !!cur;});
   window.__monixFsExit = leave;
+  // Стандартний повний екран відео iOS (власний плеєр на екрані телефона): перехоплюємо й робимо повний екран на моніторі.
+  try {
+    var V = HTMLVideoElement.prototype;
+    ['webkitEnterFullscreen','webkitEnterFullScreen'].forEach(function(n){ try { V[n] = function(){ enter.call(this); }; } catch(e){} });
+    ['webkitExitFullscreen','webkitExitFullScreen'].forEach(function(n){ try { V[n] = function(){ leave(); }; } catch(e){} });
+    def(V,'webkitSupportsFullscreen',function(){return true;});
+    def(V,'webkitDisplayingFullscreen',function(){return cur === this;});
+    var setPM = V.webkitSetPresentationMode;
+    if (setPM) V.webkitSetPresentationMode = function(m){
+      if (m === 'fullscreen') { enter.call(this); return; }
+      if (m === 'inline' && cur === this) { leave(); return; }
+      return setPM.apply(this, arguments);
+    };
+    // Рідна кнопка повного екрана в стандартних елементах керування: одразу повертаємо відео в рядок і розгортаємо своїм способом.
+    document.addEventListener('webkitpresentationmodechanged', function(e){
+      var v = e.target;
+      if (v && v.tagName === 'VIDEO' && v.webkitPresentationMode === 'fullscreen' && setPM) {
+        try { setPM.call(v, 'inline'); } catch(x){}
+        enter.call(v);
+      }
+    }, true);
+  } catch(e){}
   try { if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); } } catch(e){}
   window.addEventListener('resize', place);
   ['pushState','replaceState'].forEach(function(n){
