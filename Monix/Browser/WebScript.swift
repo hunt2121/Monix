@@ -159,4 +159,25 @@ enum WebScript {
   window.__monixFsExit = leave;
 })();
 """#
+
+    /// Видає браузер за Safari на macOS: iPhone-ознаки (platform, дотики, вендор) підміняються на «Mac».
+    static let macSpoof = #"""
+(function(){
+  if (window.__mxmac) return; window.__mxmac = true;
+  function def(o, n, v){ try { Object.defineProperty(o, n, {get:function(){return v;}, configurable:true}); } catch(e){} }
+  var N = Navigator.prototype;
+  def(N,'platform','MacIntel');
+  def(N,'vendor','Apple Computer, Inc.');
+  def(N,'maxTouchPoints',0);
+  def(N,'userAgentData',undefined);
+  def(N,'standalone',undefined);
+  def(N,'appVersion','5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15');
+  try { delete window.ontouchstart; delete window.ontouchend; delete window.ontouchmove; delete window.ontouchcancel; } catch(e){}
+  ['ontouchstart','ontouchend','ontouchmove','ontouchcancel'].forEach(function(n){
+    [Window.prototype, Document.prototype, HTMLElement.prototype, Element.prototype].forEach(function(o){ try { delete o[n]; } catch(e){} });
+  });
+  try { window.TouchEvent = undefined; window.Touch = undefined; window.TouchList = undefined; } catch(e){}
+  try { def(window,'orientation',undefined); } catch(e){}
+})();
+"""#
 }
