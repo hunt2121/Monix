@@ -85,9 +85,30 @@ enum WebScript {
     if (f && f!==document.body) { try { var was = (document.activeElement===f); f.focus(); if (isText(f) && !was) { var n=f.value.length; f.setSelectionRange(n,n);} } catch(e){} }
   };
   M.mouseup = function(x,y){ if (fwd('mouseup',x,y,[])) return; pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false; };
+  var SKIP_SEL = '.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-container button,[class*="skip-ad"],[class*="ad-skip"]';
+  function skipAd(){
+    var n = 0;
+    (function go(){
+      try {
+        var p = document.querySelector('.html5-video-player.ad-showing, .html5-video-player.ad-interrupting');
+        var v = p && p.querySelector('video');
+        if (v) {
+          v.muted = true;
+          var d = v.duration;
+          if (isFinite(d) && d > 0) v.currentTime = Math.max(0, d - 0.05); else v.playbackRate = 16;
+        }
+      } catch(e){}
+      if (++n < 6) setTimeout(go, 250);
+    })();
+  }
   M.click = function(x,y,b){
     if (fwd('click',x,y,[b])) return;
     hoverTo(at(x,y),x,y);
+    // «Пропустити рекламу»: YouTube відкидає програмні кліки (isTrusted === false), тому виконуємо те саме перемотуванням реклами до кінця.
+    try {
+      var e0 = at(x,y);
+      if (b!==2 && e0 && e0.closest && e0.closest(SKIP_SEL)) { skipAd(); }
+    } catch(e){}
     if (b===2){ pev('pointerdown',x,y,2); ev('mousedown',x,y,2); pev('pointerup',x,y,2); ev('mouseup',x,y,2); ev('contextmenu',x,y,2); return; }
     var now = Date.now(), dbl = (now-M.lastClick<350 && Math.abs(x-M.lastX)<6 && Math.abs(y-M.lastY)<6);
     M.mousedown(x,y); pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false;
