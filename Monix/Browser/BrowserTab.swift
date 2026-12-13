@@ -34,6 +34,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         w.isOpaque = true
         w.scrollView.isScrollEnabled = false   // прокрутка — лише курсором
         w.scrollView.bounces = false
+        w.scrollView.minimumZoomScale = 1; w.scrollView.maximumZoomScale = 1; w.scrollView.pinchGestureRecognizer?.isEnabled = false
         bind(w)
         return w
     }()

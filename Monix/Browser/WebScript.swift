@@ -219,6 +219,18 @@ enum WebScript {
   });
   try { window.TouchEvent = undefined; window.Touch = undefined; window.TouchList = undefined; } catch(e){}
   try { def(window,'orientation',undefined); } catch(e){}
+  // Масштаб 100%: ширина розкладки = ширина вікна (інакше iOS верстає на ~980 px і зменшує/збільшує сторінку).
+  function vp(){
+    try {
+      var h = document.head || document.documentElement; if (!h) return;
+      var m = document.querySelector('meta[name=viewport]');
+      if (!m) { m = document.createElement('meta'); m.name = 'viewport'; h.appendChild(m); }
+      m.setAttribute('content','width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1');
+    } catch(e){}
+  }
+  vp();
+  document.addEventListener('readystatechange', vp);
+  document.addEventListener('DOMContentLoaded', vp);
 })();
 """#
 }
