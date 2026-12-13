@@ -43,13 +43,6 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         Self.install(on: cfg.userContentController, screen: screenSize)
         cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
         cfg.userContentController.add(ReportHandler { AppModel.shared.fsReport = $0 }, name: "mxdbg")
-        cfg.userContentController.add(ReportHandler { [weak self] t in
-            // «x,y» у координатах сторінки: справжнє торкання (YouTube «Пропустити рекламу»).
-            let p = t.split(separator: ",").compactMap { Double($0) }
-            guard let self, p.count == 2 else { return }
-            let r = TrustedTap.tap(self.webView, at: CGPoint(x: p[0], y: p[1]))
-            AppModel.shared.fsReport = "Справжнє торкання: " + r + "\n" + AppModel.shared.fsReport
-        }, name: "mxtap")
         let w = WKWebView(frame: CGRect(origin: .zero, size: initialSize), configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
         w.navigationDelegate = self

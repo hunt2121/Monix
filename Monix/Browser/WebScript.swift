@@ -88,17 +88,6 @@ enum WebScript {
   M.click = function(x,y,b){
     if (fwd('click',x,y,[b])) return;
     hoverTo(at(x,y),x,y);
-    // Кнопки, що відкидають програмні події (YouTube «Пропустити рекламу»: isTrusted === false): справжнє торкання через застосунок.
-    try {
-      var el0 = at(x,y);
-      var sk = el0 && el0.closest && el0.closest('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-container button,[class*="skip-ad"],[class*="ad-skip"]');
-      if (b!==2 && sk && window === window.top && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mxtap) {
-        M.trusted = 0;
-        window.webkit.messageHandlers.mxtap.postMessage(Math.round(x) + ',' + Math.round(y));
-        setTimeout(function(){ if (!M.trusted && sk.isConnected && sk.offsetParent !== null) { try { sk.click(); } catch(e){} } }, 700);
-        return;
-      }
-    } catch(e){}
     if (b===2){ pev('pointerdown',x,y,2); ev('mousedown',x,y,2); pev('pointerup',x,y,2); ev('mouseup',x,y,2); ev('contextmenu',x,y,2); return; }
     var now = Date.now(), dbl = (now-M.lastClick<350 && Math.abs(x-M.lastX)<6 && Math.abs(y-M.lastY)<6);
     M.mousedown(x,y); pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false;
@@ -175,7 +164,6 @@ enum WebScript {
   M.deleteSel = function(){ document.execCommand('delete'); };
   M.paste = function(t){ var a=document.activeElement; if (editable(a)) document.execCommand('insertText',false,t); };
   M.undo = function(){ document.execCommand('undo'); };
-  document.addEventListener('click', function(e){ if (e.isTrusted) M.trusted = Date.now(); }, true);
   window.__monix = M;
 })();
 """#
@@ -223,7 +211,7 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0, reqEl = null, scr = null, calls = [], enterAt = 0;
+  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0, reqEl = null, scr = null, calls = [], enterAt = 0, snap = [];
   // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
     if (st && st.isConnected) return;
@@ -358,6 +346,8 @@ enum WebScript {
     if (cur) unwind(false, false);
     enterAt = Date.now(); calls = [];
     saveScroll(el);
+    snap = [];
+    try { var vs = el.tagName==='VIDEO' ? [el] : Array.prototype.slice.call(el.querySelectorAll('video')); vs.forEach(function(v){ [v, v.parentElement].forEach(function(n){ if (n && n!==el) snap.push([n, n.getAttribute('style')]); }); if (v===el) snap.push([v, v.getAttribute('style')]); }); } catch(e){}
     cur = el; reqEl = asked; anc = []; samples = []; t0 = Date.now();
     mark(); watch(); follow();
     post(true);
@@ -374,6 +364,9 @@ enum WebScript {
     anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); p.removeAttribute('data-mxfs-p'); }); anc = [];
     document.documentElement.removeAttribute('data-mxfs-h');
     reqEl = null;
+    var sn = snap; snap = [];
+    function back(){ sn.forEach(function(a){ try { if (a[1]===null) a[0].removeAttribute('style'); else a[0].setAttribute('style', a[1]); } catch(e){} }); window.dispatchEvent(new Event('resize')); }
+    back(); setTimeout(back,150); setTimeout(function(){ window.dispatchEvent(new Event('resize')); },600);
     if (restore !== false) restoreScroll(); else scr = null;
     ['--mx-l','--mx-t','--mx-w','--mx-h'].forEach(function(k){ document.documentElement.style.removeProperty(k); });
     clearInterval(pl);
