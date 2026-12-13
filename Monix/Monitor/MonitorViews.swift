@@ -38,7 +38,6 @@ struct MonitorRoot: View {
             ZStack(alignment: .topLeading) {
                 Color.black
                 MonitorView()
-                    .environment(\.monitorScale, k)
                     .frame(width: l.width, height: l.height)
                     .scaleEffect(k, anchor: .topLeading)
                     .frame(width: l.width * k, height: l.height * k, alignment: .topLeading)
@@ -81,39 +80,10 @@ struct MonitorView: View {
     }
 }
 
-private struct MonitorScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
-extension EnvironmentValues {
-    /// Скільки точок реального екрана припадає на одну логічну точку монітора (1920×1080 тощо).
-    var monitorScale: CGFloat {
-        get { self[MonitorScaleKey.self] }
-        set { self[MonitorScaleKey.self] = newValue }
-    }
-}
-
-/// Контейнер вебвʼю. Сторінка верстається в логічних CSS-пікселях (роздільність із налаштувань),
-/// але малюється в реальних пікселях екрана: вебвʼю робиться в k разів більшим (pageZoom = k)
-/// і зменшується зворотним масштабом, який гасить масштаб SwiftUI. Так 1080p-розкладка на 4K-екрані — чітка (DPR ×2).
-final class WebContainer: UIView {
-    var web: WKWebView? { didSet { oldValue?.removeFromSuperview(); if let w = web { addSubview(w); w.layer.anchorPoint = .zero; setNeedsLayout() } } }
-    var k: CGFloat = 1 { didSet { if oldValue != k { setNeedsLayout() } } }
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        guard let w = web, bounds.width > 0, k > 0 else { return }
-        w.transform = .identity
-        w.bounds = CGRect(x: 0, y: 0, width: bounds.width * k, height: bounds.height * k)
-        w.layer.position = .zero
-        w.transform = CGAffineTransform(scaleX: 1 / k, y: 1 / k)
-        if abs(w.pageZoom - k) > 0.001 { w.pageZoom = k }
-    }
-}
-
 struct WebHost: UIViewRepresentable {
     let tab: BrowserTab
-    @Environment(\.monitorScale) private var k
-    func makeUIView(context: Context) -> WebContainer {
-        let c = WebContainer(); c.clipsToBounds = true; c.web = tab.webView; c.k = k; return c
-    }
-    func updateUIView(_ v: WebContainer, context: Context) { v.k = k }
+    func makeUIView(context: Context) -> WKWebView { tab.webView }
+    func updateUIView(_ v: WKWebView, context: Context) {}
 }
 
 struct MonitorToolbar: View {
