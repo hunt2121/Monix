@@ -221,7 +221,7 @@ enum WebScript {
       '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;isolation:auto!important;opacity:1!important;mix-blend-mode:normal!important;mask:none!important;-webkit-mask:none!important;container-type:normal!important;}' +
       // Ховаємо все зайве: сусідів предків (шапка, бічні колонки, коментарі), крім вмісту найближчого батька.
       '[data-mxfs-a]:not([data-mxfs-p])>*:not([data-mxfs-a]):not([data-mxfs]){display:none!important;}' +
-      'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;}';
+      'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;background:#000!important;}';
     (document.head || document.documentElement).appendChild(st);
   }
   // Після зміни розміру вебвʼю WebKit може лишити «вікно» fixed-елементів зі зсувом відносно видимої області (offsetTop/Left у visualViewport).
