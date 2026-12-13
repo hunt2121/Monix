@@ -1,5 +1,9 @@
 name: build
-on: [push, pull_request]
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   ios:
     runs-on: macos-15
@@ -7,4 +11,16 @@ jobs:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - run: xcodegen generate
-      - run: xcodebuild -project Monix.xcodeproj -scheme Monix -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO | tail -n 80
+      - name: Build (unsigned, device)
+        run: |
+          xcodebuild -project Monix.xcodeproj -scheme Monix -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 120
+          test -d build/Build/Products/Release-iphoneos/Monix.app
+      - name: Package IPA
+        run: |
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Monix.app Payload/
+          zip -qry Monix.ipa Payload
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "ipa-${{ github.run_number }}" Monix.ipa --title "Monix ipa-${{ github.run_number }}" --notes "Unsigned IPA (потрібен підпис: AltStore / Sideloadly / TrollStore)."
