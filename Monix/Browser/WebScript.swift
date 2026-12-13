@@ -211,7 +211,7 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '';
+  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0;
   // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
     if (st && st.isConnected) return;
@@ -239,7 +239,17 @@ enum WebScript {
   var pl = 0;
   function follow(){
     clearInterval(pl); var n = 0;
-    pl = setInterval(function(){ place(); if (++n > 80 || !cur) clearInterval(pl); }, 100);
+    pl = setInterval(function(){
+      place();
+      try {
+        if (cur && samples.length < 40) {
+          var r = cur.getBoundingClientRect(), v = window.visualViewport;
+          samples.push((Date.now()-t0) + 'мс vv ' + (v?Math.round(v.height)+'/'+Math.round(v.offsetTop):'-') + ' h' + innerHeight + ' el ' + Math.round(r.top) + ',' + Math.round(r.width) + 'x' + Math.round(r.height));
+        }
+      } catch(e){}
+      if (++n === 20 || (n > 80 || !cur)) { if (cur) debug(); }
+      if (n > 80 || !cur) clearInterval(pl);
+    }, 100);
   }
   function mark(){
     if (!cur) return;
@@ -277,7 +287,8 @@ enum WebScript {
       var t = 'виклик ' + lastRecv + '\nFS ' + cur.tagName + (cur.id?'#'+cur.id:'') + ' rect ' + Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)
         + '\nwin ' + innerWidth+'x'+innerHeight + ' dpr ' + devicePixelRatio + ' vv ' + (vv?(vv.width.toFixed(0)+'x'+vv.height.toFixed(0)+' s'+vv.scale.toFixed(2)+' off '+vv.offsetLeft.toFixed(0)+','+vv.offsetTop.toFixed(0)):'-')
         + '\npos ' + cs.position + ' w ' + cs.width + ' h ' + cs.height + ' transform ' + cs.transform
-        + '\nанс.з transform/contain: ' + (bad.join(' > ')||'немає');
+        + '\nанс.з transform/contain: ' + (bad.join(' > ')||'немає')
+        + '\nчас: ' + samples.filter(function(_,i){ return i<12 || i%5===0; }).join('\n     ');
       try { window.webkit.messageHandlers.mxdbg.postMessage((window.parent!==window?'[iframe] ':'')+location.host+'\n'+t); } catch(e){}
     } catch(e){}
   }
@@ -301,7 +312,7 @@ enum WebScript {
     lastRecv = (recv ? recv.tagName + (recv.id ? '#' + recv.id : '') : 'не елемент') + (el !== recv ? ' -> ' + el.tagName + (el.id ? '#' + el.id : '') : '');
     if (cur === el) return Promise.resolve();
     if (cur) unwind(false);
-    cur = el; anc = [];
+    cur = el; anc = []; samples = []; t0 = Date.now();
     mark(); watch(); follow();
     post(true);
     settle(el);
