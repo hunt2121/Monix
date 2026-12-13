@@ -5,39 +5,94 @@ enum WebScript {
     static let source = #"""
 (function(){
   if (window.__monix) return;
-  var M = { down:false, start:null, lastClick:0, lastX:0, lastY:0 };
+  var M = { down:false, start:null, lastClick:0, lastX:0, lastY:0, hov:null };
+  // Синтетичний вказівник не існує для системи: захоплення вказівника не повинно кидати помилку й ламати плеєр.
+  try { ['setPointerCapture','releasePointerCapture'].forEach(function(n){ var o=Element.prototype[n]; if (o) Element.prototype[n]=function(){ try { return o.apply(this,arguments); } catch(e){} }; }); } catch(e){}
   function at(x,y){ return document.elementFromPoint(x,y) || document.body; }
-  function ev(t,x,y,b,extra){
-    var el = at(x,y);
+  function ev(t,x,y,b,extra,el){
+    el = el || at(x,y);
     var o = {bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:b||0,buttons:M.down?1:0,detail:1};
     if (extra) for (var k in extra) o[k]=extra[k];
     el.dispatchEvent(new MouseEvent(t,o));
     return el;
   }
+  // Pointer Events: більшість сучасних плеєрів слухають саме їх, а не mouse*.
+  function pev(t,x,y,b,el,extra){
+    if (!window.PointerEvent) return;
+    el = el || at(x,y);
+    var o = {bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:b||0,buttons:M.down?1:0,detail:0,
+             pointerId:1,pointerType:'mouse',isPrimary:true,width:1,height:1,pressure:M.down?0.5:0};
+    if (extra) for (var k in extra) o[k]=extra[k];
+    try { el.dispatchEvent(new PointerEvent(t,o)); } catch(e){}
+  }
+  function chain(el){ var a=[]; while (el && el.nodeType===1){ a.push(el); el=el.parentElement; } return a; }
+  // Наведення: out/over/leave/enter, щоб працювали плеєри, які показують кнопки лише при наведенні.
+  function hoverTo(el,x,y){
+    var old = M.hov;
+    if (old===el) return;
+    M.hov = el;
+    var oc = chain(old), nc = chain(el);
+    if (old && old.isConnected){
+      pev('pointerout',x,y,0,old,{relatedTarget:el}); ev('mouseout',x,y,0,{relatedTarget:el},old);
+      oc.forEach(function(n){ if (nc.indexOf(n)<0){ pev('pointerleave',x,y,0,n,{bubbles:false,relatedTarget:el}); ev('mouseleave',x,y,0,{bubbles:false,relatedTarget:el},n); } });
+    }
+    if (el){
+      pev('pointerover',x,y,0,el,{relatedTarget:old}); ev('mouseover',x,y,0,{relatedTarget:old},el);
+      nc.slice().reverse().forEach(function(n){ if (oc.indexOf(n)<0){ pev('pointerenter',x,y,0,n,{bubbles:false,relatedTarget:old}); ev('mouseenter',x,y,0,{bubbles:false,relatedTarget:old},n); } });
+    }
+    if (old && old.tagName==='IFRAME') post(old,'out',0,0,[]);
+  }
+  // Події всередину iframe: основний документ бачить лише сам <iframe>, тож передаємо операцію скрипту всередині.
+  function post(fr,op,x,y,args){
+    try {
+      var r = fr.getBoundingClientRect();
+      fr.contentWindow.postMessage({__mx:1,op:op,x:x-r.left-(fr.clientLeft||0),y:y-r.top-(fr.clientTop||0),a:args},'*');
+      return true;
+    } catch(e){ return false; }
+  }
+  function fwd(op,x,y,args){
+    var el = at(x,y);
+    return !!(el && el.tagName==='IFRAME' && el.contentWindow && post(el,op,x,y,args));
+  }
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (!d || d.__mx!==1 || !M[d.op]) return;
+    M[d.op].apply(M,[d.x,d.y].concat(d.a||[]));
+  });
   function caret(x,y){ return document.caretRangeFromPoint ? document.caretRangeFromPoint(x,y) : null; }
   function isText(el){ return el && ((el.tagName==='INPUT'&&!/^(button|submit|checkbox|radio|file|image|reset|range|color)$/.test(el.type))||el.tagName==='TEXTAREA'); }
   function editable(el){ return isText(el) || (el && el.isContentEditable); }
+  M.out = function(){ if (M.hov){ var o=M.hov; M.hov=null; pev('pointerout',0,0,0,o); ev('mouseout',0,0,0,null,o); chain(o).forEach(function(n){ pev('pointerleave',0,0,0,n,{bubbles:false}); ev('mouseleave',0,0,0,{bubbles:false},n); }); } };
   M.move = function(x,y){
-    ev('mousemove',x,y,0);
+    var el0 = at(x,y);
+    hoverTo(el0,x,y);
+    if (fwd('move',x,y,[])) return;
+    pev('pointermove',x,y,0,el0);
+    ev('mousemove',x,y,0,null,el0);
     if (M.down && M.start){
       var r = caret(x,y);
       if (r) window.getSelection().setBaseAndExtent(M.start.startContainer,M.start.startOffset,r.startContainer,r.startOffset);
     }
   };
   M.mousedown = function(x,y){
+    if (fwd('mousedown',x,y,[])) return;
     M.down = true; M.start = caret(x,y);
+    pev('pointerdown',x,y,0);
     var el = ev('mousedown',x,y,0);
     var a = document.activeElement;
     if (!isText(el) && !(el && el.isContentEditable)) { try{ if (a && a!==document.body) a.blur(); }catch(e){} window.getSelection().removeAllRanges(); }
     var f = el; while (f && f!==document.body && !(f.tabIndex>=0 || editable(f))) f = f.parentElement;
     if (f && f!==document.body) { try { var was = (document.activeElement===f); f.focus(); if (isText(f) && !was) { var n=f.value.length; f.setSelectionRange(n,n);} } catch(e){} }
   };
-  M.mouseup = function(x,y){ ev('mouseup',x,y,0); M.down=false; };
+  M.mouseup = function(x,y){ if (fwd('mouseup',x,y,[])) return; pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false; };
   M.click = function(x,y,b){
-    if (b===2){ ev('mousedown',x,y,2); ev('mouseup',x,y,2); ev('contextmenu',x,y,2); return; }
+    if (fwd('click',x,y,[b])) return;
+    hoverTo(at(x,y),x,y);
+    if (b===2){ pev('pointerdown',x,y,2); ev('mousedown',x,y,2); pev('pointerup',x,y,2); ev('mouseup',x,y,2); ev('contextmenu',x,y,2); return; }
     var now = Date.now(), dbl = (now-M.lastClick<350 && Math.abs(x-M.lastX)<6 && Math.abs(y-M.lastY)<6);
-    M.mousedown(x,y); ev('mouseup',x,y,0); M.down=false;
-    var el = ev('click',x,y,0);
+    M.mousedown(x,y); pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false;
+    var el = at(x,y);
+    if (window.PointerEvent) { try { el.dispatchEvent(new PointerEvent('click',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:0,detail:1,pointerId:1,pointerType:'mouse',isPrimary:true})); } catch(e){ ev('click',x,y,0); } } else ev('click',x,y,0);
     if (dbl){
       ev('dblclick',x,y,0,{detail:2});
       var s = window.getSelection();
@@ -47,6 +102,7 @@ enum WebScript {
     M.lastClick = now; M.lastX=x; M.lastY=y;
   };
   M.scroll = function(x,y,dx,dy){
+    if (fwd('scroll',x,y,[dx,dy])) return;
     var el = at(x,y);
     var w = new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaX:dx,deltaY:dy,deltaMode:0});
     if (!el.dispatchEvent(w)) return;
@@ -190,6 +246,7 @@ enum WebScript {
     el.classList.add('__mxfs');
     document.documentElement.classList.add('__mxfs-h');
     settle(el);
+    if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
     return Promise.resolve();
   }
   function unwind(notify){
@@ -199,7 +256,18 @@ enum WebScript {
     anc.forEach(function(p){ p.classList.remove('__mxfs-a'); }); anc = [];
     document.documentElement.classList.remove('__mxfs-h');
     if (notify) settle(el);
+    if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
+    if (el.tagName === 'IFRAME' && el.contentWindow) { try { el.contentWindow.postMessage({__mxfs:1,op:'exit'},'*'); } catch(e){} }
   }
+  // Плеєр у iframe: розтягуємо сам iframe у батьківській сторінці, інакше «повний екран» буде в межах малого фрейма.
+  window.addEventListener('message', function(e){
+    var d = e.data; if (!d || d.__mxfs!==1) return;
+    if (d.op==='enter') {
+      var fr = Array.prototype.slice.call(document.querySelectorAll('iframe')).filter(function(f){ return f.contentWindow===e.source; })[0];
+      if (fr) enter.call(fr);
+    } else if (d.op==='leave') { if (cur && cur.tagName==='IFRAME') unwind(true); }
+    else if (d.op==='exit') { if (cur && e.source===window.parent) { var c=cur; cur=null; c.classList.remove('__mxfs'); anc.forEach(function(p){ p.classList.remove('__mxfs-a'); }); anc=[]; document.documentElement.classList.remove('__mxfs-h'); settle(c); } }
+  });
   function leave(){ unwind(true); return Promise.resolve(); }
   function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }
   var E = Element.prototype, D = Document.prototype;
