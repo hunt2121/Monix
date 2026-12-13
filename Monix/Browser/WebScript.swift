@@ -123,9 +123,9 @@ enum WebScript {
     if (st && st.isConnected) return;
     st = document.createElement('style');
     st.textContent =
-      '.__mxfs{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;inset:0!important;box-sizing:border-box!important;}' +
-      '.__mxfs-a{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
-      'html.__mxfs-h,html.__mxfs-h body{overflow:hidden!important;}';
+      '[data-mxfs]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;inset:0!important;box-sizing:border-box!important;}' +
+      '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
+      'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;}';
     (document.head || document.documentElement).appendChild(st);
   }
   function fire(el){
@@ -144,24 +144,38 @@ enum WebScript {
       setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250);
     }, 150);
   }
+  var mo = null;
+  function watch(){
+    try {
+      if (mo) mo.disconnect();
+      mo = new MutationObserver(function(){
+        if (!cur) return;
+        if (!cur.hasAttribute('data-mxfs')) cur.setAttribute('data-mxfs','');
+        anc.forEach(function(p){ if (!p.hasAttribute('data-mxfs-a')) p.setAttribute('data-mxfs-a',''); });
+        if (!st || !st.isConnected) css();
+      });
+      mo.observe(document.documentElement, {attributes:true, subtree:true, attributeFilter:['class','style','data-mxfs','data-mxfs-a']});
+    } catch(e){}
+  }
   function enter(){
     var el = (this && this.nodeType === 1) ? this : document.documentElement;
     if (cur === el) return Promise.resolve();
     if (cur) unwind(false);
     css();
     cur = el; anc = [];
-    for (var p = el.parentElement; p; p = p.parentElement) { p.classList.add('__mxfs-a'); anc.push(p); }
-    el.classList.add('__mxfs');
-    document.documentElement.classList.add('__mxfs-h');
+    for (var p = el.parentElement; p; p = p.parentElement) { p.setAttribute('data-mxfs-a',''); anc.push(p); }
+    el.setAttribute('data-mxfs','');
+    document.documentElement.setAttribute('data-mxfs-h','');
+    watch();
     post(true); settle(el);
     return Promise.resolve();
   }
   function unwind(notify){
     var el = cur; if (!el) return;
     cur = null;
-    el.classList.remove('__mxfs');
-    anc.forEach(function(p){ p.classList.remove('__mxfs-a'); }); anc = [];
-    document.documentElement.classList.remove('__mxfs-h');
+    el.removeAttribute('data-mxfs'); if (mo) mo.disconnect();
+    anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); }); anc = [];
+    document.documentElement.removeAttribute('data-mxfs-h');
     if (notify) { post(false); settle(el); }
   }
   function leave(){ unwind(true); return Promise.resolve(); }
