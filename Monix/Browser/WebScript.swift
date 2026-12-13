@@ -85,7 +85,7 @@ enum WebScript {
         var f = Array.prototype.slice.call(document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')).filter(function(e){return e.tabIndex>=0 && !e.disabled && e.offsetParent!==null;});
         var i = f.indexOf(a); var n = f[(i+(m.shift?-1:1)+f.length)%f.length]; if(n) n.focus();
       }
-      else if (k==='Escape'){ if (a.blur) a.blur(); }
+      else if (k==='Escape'){ if (window.__monixFsExit && document.fullscreenElement) window.__monixFsExit(); else if (a.blur) a.blur(); }
       else if (/^Arrow/.test(k)){
         if (isText(a)){
           var p = a.selectionStart, e = a.selectionEnd;
@@ -142,6 +142,77 @@ enum WebScript {
   vp();
   document.addEventListener('readystatechange', vp);
   document.addEventListener('DOMContentLoaded', vp);
+})();
+"""#
+
+    /// Fullscreen API для iPhone (там його немає). Лише в межах сторінки: контейнер плеєра розгортається на всю область
+    /// вебвʼю, панелі застосунку лишаються. Нативної частини немає.
+    static let fullscreen = #"""
+(function(){
+  if (window.__mxfs) return; window.__mxfs = true;
+  var cur = null, anc = [], timer = 0, st = null;
+  function css(){
+    if (st && st.isConnected) return;
+    st = document.createElement('style');
+    st.textContent =
+      '.__mxfs{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;inset:0!important;box-sizing:border-box!important;}' +
+      '.__mxfs-a{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
+      'html.__mxfs-h,html.__mxfs-h body{overflow:hidden!important;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function fire(el){
+    ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){
+      try { if (el) el.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
+      try { document.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
+    });
+  }
+  function settle(el){
+    clearTimeout(timer);
+    window.dispatchEvent(new Event('resize'));
+    timer = setTimeout(function(){
+      window.dispatchEvent(new Event('resize'));
+      fire(el);
+      setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250);
+    }, 100);
+  }
+  function enter(){
+    var el = (this && this.nodeType === 1) ? this : document.documentElement;
+    if (cur === el) return Promise.resolve();
+    if (cur) unwind(false);
+    css();
+    cur = el; anc = [];
+    for (var p = el.parentElement; p; p = p.parentElement) { p.classList.add('__mxfs-a'); anc.push(p); }
+    el.classList.add('__mxfs');
+    document.documentElement.classList.add('__mxfs-h');
+    settle(el);
+    return Promise.resolve();
+  }
+  function unwind(notify){
+    var el = cur; if (!el) return;
+    cur = null;
+    el.classList.remove('__mxfs');
+    anc.forEach(function(p){ p.classList.remove('__mxfs-a'); }); anc = [];
+    document.documentElement.classList.remove('__mxfs-h');
+    if (notify) settle(el);
+  }
+  function leave(){ unwind(true); return Promise.resolve(); }
+  function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }
+  var E = Element.prototype, D = Document.prototype;
+  ['requestFullscreen','webkitRequestFullscreen','webkitRequestFullScreen'].forEach(function(n){ try { E[n] = enter; } catch(e){} });
+  ['exitFullscreen','webkitExitFullscreen','webkitCancelFullScreen'].forEach(function(n){ try { D[n] = leave; } catch(e){} });
+  def(D,'fullscreenEnabled',function(){return true;});
+  def(D,'webkitFullscreenEnabled',function(){return true;});
+  def(D,'fullscreenElement',function(){return cur;});
+  def(D,'webkitFullscreenElement',function(){return cur;});
+  def(D,'webkitCurrentFullScreenElement',function(){return cur;});
+  def(D,'webkitIsFullScreen',function(){return !!cur;});
+  def(D,'fullscreen',function(){return !!cur;});
+  window.__monixFsExit = leave;
+  ['pushState','replaceState'].forEach(function(n){
+    var o = history[n]; if (!o) return;
+    history[n] = function(){ var r = o.apply(this, arguments); if (cur) leave(); return r; };
+  });
+  window.addEventListener('popstate', function(){ if (cur) leave(); });
 })();
 """#
 }
