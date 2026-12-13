@@ -216,7 +216,7 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0, reqEl = null, scr = null;
+  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0, reqEl = null, scr = null, calls = [], enterAt = 0;
   // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
     if (st && st.isConnected) return;
@@ -303,6 +303,7 @@ enum WebScript {
         + '\nwin ' + innerWidth+'x'+innerHeight + ' dpr ' + devicePixelRatio + ' vv ' + (vv?(vv.width.toFixed(0)+'x'+vv.height.toFixed(0)+' s'+vv.scale.toFixed(2)+' off '+vv.offsetLeft.toFixed(0)+','+vv.offsetTop.toFixed(0)):'-')
         + '\npos ' + cs.position + ' w ' + cs.width + ' h ' + cs.height + ' transform ' + cs.transform
         + '\nанс.з transform/contain: ' + (bad.join(' > ')||'немає')
+        + '\nвикликів: ' + calls.join('; ')
         + '\nчас: ' + samples.filter(function(_,i){ return i<12 || i%5===0; }).join('\n     ');
       try { window.webkit.messageHandlers.mxdbg.postMessage((window.parent!==window?'[iframe] ':'')+location.host+'\n'+t); } catch(e){}
     } catch(e){}
@@ -343,8 +344,11 @@ enum WebScript {
       if (yt) el = yt;
     }
     lastRecv = (recv ? recv.tagName + (recv.id ? '#' + recv.id : '') : 'не елемент') + (el !== recv ? ' -> ' + el.tagName + (el.id ? '#' + el.id : '') : '');
-    if (cur === el) return Promise.resolve();
+    calls.push((Date.now()-t0)+'мс request '+(recv?recv.tagName:'-')+(cur===el?' (вже на весь екран)':''));
+    // YouTube вважає, що повного екрана нема, і знову просить його кнопкою: це натискання виходу.
+    if (cur === el) { if (Date.now() - enterAt > 500) { calls.push('повторний запит -> вихід'); unwind(true); } return Promise.resolve(); }
     if (cur) unwind(false, false);
+    enterAt = Date.now(); calls = [];
     saveScroll(el);
     cur = el; reqEl = asked; anc = []; samples = []; t0 = Date.now();
     mark(); watch(); follow();
@@ -367,6 +371,7 @@ enum WebScript {
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     post(false);
     if (notify) settle(el);
+    if (notify) { try { window.webkit.messageHandlers.mxdbg.postMessage('ВИХІД '+location.host+'\nвикликів: '+calls.join('; ')); } catch(e){} }
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
     if (el.tagName === 'IFRAME' && el.contentWindow) { try { el.contentWindow.postMessage({__mxfs:1,op:'exit'},'*'); } catch(e){} }
   }
@@ -378,7 +383,7 @@ enum WebScript {
     } else if (d.op==='leave') { if (cur && cur.tagName==='IFRAME') unwind(true); }
     else if (d.op==='exit') { if (cur && e.source===window.parent) unwind(true); }
   });
-  function leave(){ unwind(true); return Promise.resolve(); }
+  function leave(){ calls.push((Date.now()-t0)+'мс exitFullscreen'+(cur?'':' (вже не на весь екран)')); unwind(true); return Promise.resolve(); }
   function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }
   var E = Element.prototype, D = Document.prototype;
   ['requestFullscreen','webkitRequestFullscreen','webkitRequestFullScreen'].forEach(function(n){ try { E[n] = enter; } catch(e){} });
