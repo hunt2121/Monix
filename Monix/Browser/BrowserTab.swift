@@ -13,6 +13,8 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     var onNewTab: ((URLRequest) -> Void)?
     var onCommit: ((BrowserTab) -> Void)?
     var onFullscreen: ((Bool) -> Void)?
+    /// Розмір області сторінки на моніторі: щоб сторінка з першого кадру верстала десктоп, а не мобільну версію.
+    var initialSize = CGSize(width: 1920, height: 994)
 
     lazy var webView: WKWebView = {
         let cfg = WKWebViewConfiguration()
@@ -24,7 +26,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         cfg.userContentController.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         cfg.userContentController.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
-        let w = WKWebView(frame: .zero, configuration: cfg)
+        let w = WKWebView(frame: CGRect(origin: .zero, size: initialSize), configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
         w.navigationDelegate = self
         w.uiDelegate = self

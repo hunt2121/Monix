@@ -22,6 +22,8 @@ final class BrowserStore: ObservableObject {
     @discardableResult
     func newTab(open: Bool = true) -> BrowserTab {
         let t = BrowserTab()
+        let r = settings.resolution.size
+        t.initialSize = CGSize(width: r.width, height: r.height - 86)
         t.onNewTab = { [weak self] req in
             let nt = self?.newTab()
             if let u = req.url { nt?.load(u) }
