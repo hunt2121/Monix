@@ -211,19 +211,37 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0;
+  var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '';
   // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
     if (st && st.isConnected) return;
     st = document.createElement('style');
     st.textContent =
-      '[data-mxfs]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;inset:0!important;box-sizing:border-box!important;}' +
+      '[data-mxfs]{position:fixed!important;left:var(--mx-l,0px)!important;top:var(--mx-t,0px)!important;width:var(--mx-w,100%)!important;height:var(--mx-h,100%)!important;right:auto!important;bottom:auto!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;box-sizing:border-box!important;}' +
       '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;}' +
       'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;}';
     (document.head || document.documentElement).appendChild(st);
   }
+  // Після зміни розміру вебвʼю WebKit може лишити «вікно» fixed-елементів зі зсувом відносно видимої області (offsetTop/Left у visualViewport).
+  // Ставимо елемент у видиму область: позиція з visualViewport, розмір — вікна розкладки.
+  function place(){
+    try {
+      if (!cur) return;
+      var v = window.visualViewport, st = document.documentElement.style;
+      st.setProperty('--mx-l', (v ? v.offsetLeft : 0) + 'px');
+      st.setProperty('--mx-t', (v ? v.offsetTop : 0) + 'px');
+      st.setProperty('--mx-w', Math.max(innerWidth, v ? v.width : 0) + 'px');
+      st.setProperty('--mx-h', Math.max(innerHeight, v ? v.height : 0) + 'px');
+    } catch(e){}
+  }
+  var pl = 0;
+  function follow(){
+    clearInterval(pl); var n = 0;
+    pl = setInterval(function(){ place(); if (++n > 30 || !cur) clearInterval(pl); }, 100);
+  }
   function mark(){
     if (!cur) return;
+    place();
     css();
     if (!cur.hasAttribute('data-mxfs')) cur.setAttribute('data-mxfs','1');
     for (var p = cur.parentElement; p; p = p.parentElement) { if (!p.hasAttribute('data-mxfs-a')) { p.setAttribute('data-mxfs-a','1'); if (anc.indexOf(p)<0) anc.push(p); } }
@@ -253,7 +271,7 @@ enum WebScript {
         var c = getComputedStyle(p);
         if (c.transform!=='none' || c.contain!=='none' || c.filter!=='none' || c.perspective!=='none' || c.willChange.indexOf('transform')>=0) bad.push((p.tagName+(p.id?'#'+p.id:'')));
       }
-      var t = 'FS ' + cur.tagName + (cur.id?'#'+cur.id:'') + ' rect ' + Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)
+      var t = 'виклик ' + lastRecv + '\nFS ' + cur.tagName + (cur.id?'#'+cur.id:'') + ' rect ' + Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)
         + '\nwin ' + innerWidth+'x'+innerHeight + ' dpr ' + devicePixelRatio + ' vv ' + (vv?(vv.width.toFixed(0)+'x'+vv.height.toFixed(0)+' s'+vv.scale.toFixed(2)+' off '+vv.offsetLeft.toFixed(0)+','+vv.offsetTop.toFixed(0)):'-')
         + '\npos ' + cs.position + ' w ' + cs.width + ' h ' + cs.height + ' transform ' + cs.transform
         + '\nанс.з transform/contain: ' + (bad.join(' > ')||'немає');
@@ -270,11 +288,18 @@ enum WebScript {
     }, 100);
   }
   function enter(){
-    var el = (this && this.nodeType === 1) ? this : document.documentElement;
+    var recv = (this && this.nodeType === 1) ? this : null;
+    var el = recv || document.documentElement;
+    if (el === document.documentElement || el === document.body) {
+      // YouTube просить повний екран для всієї сторінки: розгортаємо сам плеєр.
+      var yt = document.querySelector('.html5-video-player');
+      if (yt) el = yt;
+    }
+    lastRecv = (recv ? recv.tagName + (recv.id ? '#' + recv.id : '') : 'не елемент') + (el !== recv ? ' -> ' + el.tagName + (el.id ? '#' + el.id : '') : '');
     if (cur === el) return Promise.resolve();
     if (cur) unwind(false);
     cur = el; anc = [];
-    mark(); watch();
+    mark(); watch(); follow();
     post(true);
     settle(el);
     if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
@@ -287,6 +312,8 @@ enum WebScript {
     el.removeAttribute('data-mxfs');
     anc.forEach(function(p){ p.removeAttribute('data-mxfs-a'); }); anc = [];
     document.documentElement.removeAttribute('data-mxfs-h');
+    ['--mx-l','--mx-t','--mx-w','--mx-h'].forEach(function(k){ document.documentElement.style.removeProperty(k); });
+    clearInterval(pl);
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     post(false);
     if (notify) settle(el);
@@ -314,6 +341,8 @@ enum WebScript {
   def(D,'webkitIsFullScreen',function(){return !!cur;});
   def(D,'fullscreen',function(){return !!cur;});
   window.__monixFsExit = leave;
+  try { if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); } } catch(e){}
+  window.addEventListener('resize', place);
   ['pushState','replaceState'].forEach(function(n){
     var o = history[n]; if (!o) return;
     history[n] = function(){ var r = o.apply(this, arguments); if (cur) leave(); return r; };
