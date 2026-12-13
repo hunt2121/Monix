@@ -12,6 +12,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     @Published var thumbnail: UIImage?
     var onNewTab: ((URLRequest) -> Void)?
     var onCommit: ((BrowserTab) -> Void)?
+    var onFullscreen: ((Bool) -> Void)?
 
     lazy var webView: WKWebView = {
         let cfg = WKWebViewConfiguration()
@@ -20,6 +21,8 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         cfg.allowsPictureInPictureMediaPlayback = true
         cfg.defaultWebpagePreferences.preferredContentMode = .desktop
         cfg.userContentController.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        cfg.userContentController.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
         w.navigationDelegate = self
@@ -60,10 +63,23 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         webView.takeSnapshot(with: cfg) { [weak self] img, _ in DispatchQueue.main.async { if let img { self?.thumbnail = img } } }
     }
 
+    func exitFullscreen() { webView.evaluateJavaScript("window.__monixFsExit && window.__monixFsExit()", completionHandler: nil) }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { onFullscreen?(false) }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { onCommit?(self); snapshot(size: .zero) }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         onNewTab?(navigationAction.request)
         return nil
+    }
+}
+
+/// Окремий обробник, щоб WKUserContentController не тримав вкладку сильним посиланням.
+final class FullscreenHandler: NSObject, WKScriptMessageHandler {
+    let f: (Bool) -> Void
+    init(_ f: @escaping (Bool) -> Void) { self.f = f }
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        DispatchQueue.main.async { self.f((m.body as? Bool) ?? false) }
     }
 }

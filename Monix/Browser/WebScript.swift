@@ -111,4 +111,52 @@ enum WebScript {
   window.__monix = M;
 })();
 """#
+
+    /// Fullscreen API для iPhone (там його немає, і YouTube пише «браузер не підтримується»):
+    /// елемент розгортається на всю область браузера, нативна частина ховає панелі.
+    static let fullscreen = #"""
+(function(){
+  if (window.__mxfs) return; window.__mxfs = true;
+  var cur = null, saved = '';
+  function post(on){ try { window.webkit.messageHandlers.mxfs.postMessage(on); } catch(e){} }
+  function fire(el){
+    ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){
+      try { document.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
+      try { if (el) el.dispatchEvent(new Event(n,{bubbles:true})); } catch(e){}
+    });
+  }
+  function enter(el){
+    el = el || this || document.documentElement;
+    if (cur === el) return Promise.resolve();
+    if (cur) leave();
+    cur = el; saved = el.getAttribute('style') || '';
+    el.setAttribute('style', saved + ';position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;');
+    document.documentElement.style.setProperty('overflow','hidden','important');
+    post(true); fire(el);
+    window.dispatchEvent(new Event('resize'));
+    return Promise.resolve();
+  }
+  function leave(){
+    var el = cur; if (!el) return Promise.resolve();
+    cur = null;
+    if (saved) el.setAttribute('style', saved); else el.removeAttribute('style');
+    document.documentElement.style.removeProperty('overflow');
+    post(false); fire(el);
+    window.dispatchEvent(new Event('resize'));
+    return Promise.resolve();
+  }
+  function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }
+  var E = Element.prototype, D = Document.prototype;
+  ['requestFullscreen','webkitRequestFullscreen','webkitRequestFullScreen'].forEach(function(n){ try { E[n] = enter; } catch(e){} });
+  ['exitFullscreen','webkitExitFullscreen','webkitCancelFullScreen'].forEach(function(n){ try { D[n] = leave; } catch(e){} });
+  def(D,'fullscreenEnabled',function(){return true;});
+  def(D,'webkitFullscreenEnabled',function(){return true;});
+  def(D,'fullscreenElement',function(){return cur;});
+  def(D,'webkitFullscreenElement',function(){return cur;});
+  def(D,'webkitCurrentFullScreenElement',function(){return cur;});
+  def(D,'webkitIsFullScreen',function(){return !!cur;});
+  def(D,'fullscreen',function(){return !!cur;});
+  window.__monixFsExit = leave;
+})();
+"""#
 }
