@@ -93,6 +93,11 @@ enum WebScript {
     M.mousedown(x,y); pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false;
     var el = at(x,y);
     if (window.PointerEvent) { try { el.dispatchEvent(new PointerEvent('click',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:0,detail:1,pointerId:1,pointerType:'mouse',isPrimary:true})); } catch(e){ ev('click',x,y,0); } } else ev('click',x,y,0);
+    // YouTube: кнопка «Пропустити рекламу» може ігнорувати наші події. Якщо вона лишилась на місці, натискаємо її звичайним click().
+    try {
+      var sk = el.closest && el.closest('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-container button,[class*="skip-ad"],[class*="ad-skip"]');
+      if (sk) setTimeout(function(){ if (sk.isConnected && sk.offsetParent !== null) { try { sk.click(); } catch(e){} } }, 80);
+    } catch(e){}
     if (dbl){
       ev('dblclick',x,y,0,{detail:2});
       var s = window.getSelection();
