@@ -6,7 +6,6 @@ final class BrowserStore: ObservableObject {
     @Published var selectedID: UUID?
     @Published var leftSidebar = false
     @Published var rightSidebar = true
-    @Published var fullscreen = false
 
     private let settings: SettingsStore
     private let favorites: FavoritesStore
@@ -28,10 +27,6 @@ final class BrowserStore: ObservableObject {
             let nt = self?.newTab()
             if let u = req.url { nt?.load(u) }
         }
-        t.onFullscreen = { [weak self, weak t] on in
-            guard let self, let t, t.id == self.selectedID else { return }
-            self.fullscreen = on
-        }
         t.onCommit = { [weak self] tab in
             if let u = tab.url?.absoluteString { self?.favorites.addHistory(title: tab.title, url: u) }
         }
@@ -41,10 +36,9 @@ final class BrowserStore: ObservableObject {
         return t
     }
 
-    func select(_ id: UUID) { if fullscreen { current.exitFullscreen(); fullscreen = false }; selectedID = id }
+    func select(_ id: UUID) { selectedID = id }
 
     func close(_ id: UUID) {
-        if fullscreen, id == selectedID { fullscreen = false }
         guard let i = tabs.firstIndex(where: { $0.id == id }) else { return }
         tabs.remove(at: i)
         if tabs.isEmpty { newTab(open: false) }
