@@ -11,7 +11,7 @@ struct SettingsScreen: View {
                     Text("Налаштування").font(.system(size: 34, weight: .bold))
                     Spacer()
                     Button { model.route = .control } label: {
-                        Image(systemName: "checkmark").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                        MXIcon(kind: .check, color: .white)
                             .frame(width: 44, height: 44).background(Theme.blue, in: Circle())
                             .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 0.8))
                     }.buttonStyle(.plain)

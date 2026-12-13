@@ -17,7 +17,7 @@ struct TabsScreen: View {
             }
             HStack {
                 GlassCircleButton(size: 48, action: { browser.newTab(); model.route = .control }) {
-                    Image(systemName: "plus").font(.system(size: 20, weight: .regular)).foregroundStyle(.white)
+                    MXIcon(kind: .plus, color: .white)
                 }
                 Spacer()
                 ProminentCapsule(height: 48, action: { model.route = .control }) {

@@ -5,7 +5,7 @@ struct StatusButton: View {
     var body: some View {
         ProminentCapsule(color: connected ? Theme.blue : Theme.red, height: 44) {
             HStack(spacing: 6) {
-                Image(systemName: "display").font(.system(size: 17, weight: .regular))
+                MXIcon(kind: .display, color: .white, u: 0.68)
                 Text(connected ? "Підключено" : "Відключено").font(.system(size: 17, weight: .semibold))
             }.foregroundStyle(.white)
         }
@@ -23,7 +23,7 @@ struct AddressRow: View {
         let tab = browser.current
         HStack(spacing: Theme.gap) {
             GlassCircleButton(size: height, action: { tab.goBack() }) {
-                Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                MXIcon(kind: .back, color: .white)
             }
             HStack(spacing: 0) {
                 Menu {
@@ -38,7 +38,7 @@ struct AddressRow: View {
                         .lineLimit(1).frame(maxWidth: .infinity)
                 }.buttonStyle(.plain)
                 Button { tab.reload() } label: {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(width: 52, height: height)
+                    MXIcon(kind: .reload, color: .white).frame(width: 52, height: height)
                 }.buttonStyle(.plain)
             }
             .frame(height: height).glass(in: Capsule())
@@ -54,26 +54,28 @@ struct AddressRow: View {
     }
 }
 
+/// Нижня панель як у Claude: без контейнера, п'ять іконок; активна — у «пігулці».
 struct BottomBar: View {
     @EnvironmentObject var model: AppModel
     var height: CGFloat = 62
 
     var body: some View {
         HStack(spacing: 0) {
-            item("keyboard", selected: model.keyboardOn) { model.toggleKeyboard() }
-            item("doc.on.clipboard") { model.monitor.paste() }
-            item("star") { model.browser.goHome() }
-            item("plus") { model.browser.newTab() }
-            item("gearshape") { model.route = .settings }
+            item(.keyboard, selected: model.keyboardOn) { model.toggleKeyboard() }
+            item(.paste) { model.monitor.paste() }
+            item(.star) { model.browser.goHome() }
+            item(.plus) { model.browser.newTab() }
+            item(.gear) { model.route = .settings }
         }
         .frame(height: height)
     }
 
-    private func item(_ symbol: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
+    private func item(_ kind: MXIconKind, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
-                if selected { Capsule().fill(Theme.raised).frame(height: min(height, 54) - 6).padding(.horizontal, 6) }
-                Image(systemName: symbol).font(.system(size: 20, weight: .regular)).foregroundStyle(.white)
+                if selected { Capsule().fill(Theme.raised).frame(width: 62, height: 43) }
+                MXIcon(kind: selected && kind == .keyboard ? .keyboardFilled : kind,
+                       color: selected ? Color(white: 240 / 255) : Theme.faint, u: 0.86, base: 1.75)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain)

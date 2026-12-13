@@ -39,9 +39,11 @@ struct TrackpadCard: View {
             }
             ClickRow(height: 56)
         }
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: radius))
-        .clipShape(RoundedRectangle(cornerRadius: radius))
-        .overlay(RoundedRectangle(cornerRadius: radius).stroke(Color.white.opacity(0.16), lineWidth: 0.6))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        // тонкий обідок, світліший угорі (як поле вводу в Claude)
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .strokeBorder(LinearGradient(colors: [Color(white: 74 / 255), Color(white: 30 / 255)], startPoint: .top, endPoint: .bottom), lineWidth: 0.9))
     }
 
     @ViewBuilder private var overlay: some View {
@@ -49,7 +51,7 @@ struct TrackpadCard: View {
             Text("Трекпад").font(.system(size: 14)).foregroundStyle(Theme.faint)
         } else if !model.externalConnected {
             VStack(spacing: 8) {
-                Image(systemName: "display").font(.system(size: 42, weight: .light)).foregroundStyle(Theme.dim)
+                MXIcon(kind: .display, color: Theme.dim, u: 1.5)
                 Text("Підключіть монітор").font(.system(size: 19, weight: .bold))
                 Text("USB-C – HDMI або AirPlay").font(.system(size: 14)).foregroundStyle(Theme.dim)
             }
@@ -71,26 +73,27 @@ struct TrackpadCard: View {
     }
 }
 
+/// Дві окремі кнопки Liquid Glass; радіус 22 концентричний із карткою (30) при відступі 8.
 struct ClickRow: View {
     @EnvironmentObject var model: AppModel
     var height: CGFloat
     var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 0.8)
-            HStack(spacing: 0) {
-                button("Клік", 0)
-                Rectangle().fill(Color.white.opacity(0.14)).frame(width: 0.8)
-                button("Правий клік", 2)
-            }.frame(height: height - 0.8)
+        HStack(spacing: 8) {
+            button("Клік", 0)
+            button("Правий клік", 2)
         }
+        .padding(8)
+        .frame(height: height + 16)
     }
     private func button(_ t: String, _ b: Int) -> some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             model.monitor.click(at: model.cursor.pos, button: b)
         } label: {
-            Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.trackText)
-                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+            Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 245 / 255))
+                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .glass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
