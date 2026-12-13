@@ -238,17 +238,21 @@ enum WebScript {
   }
   var pl = 0;
   function follow(){
-    clearInterval(pl); var n = 0;
+    clearInterval(pl); var n = 0, stable = 0, last = '';
     pl = setInterval(function(){
-      place();
+      place(); n++;
+      var sig = '';
       try {
+        var v = window.visualViewport;
+        sig = innerWidth + 'x' + innerHeight + (v ? ' ' + Math.round(v.width) + 'x' + Math.round(v.height) + ' ' + Math.round(v.offsetLeft) + ',' + Math.round(v.offsetTop) : '');
         if (cur && samples.length < 40) {
-          var r = cur.getBoundingClientRect(), v = window.visualViewport;
+          var r = cur.getBoundingClientRect();
           samples.push((Date.now()-t0) + 'мс vv ' + (v?Math.round(v.height)+'/'+Math.round(v.offsetTop):'-') + ' h' + innerHeight + ' el ' + Math.round(r.top) + ',' + Math.round(r.width) + 'x' + Math.round(r.height));
         }
       } catch(e){}
-      if (++n === 20 || (n > 80 || !cur)) { if (cur) debug(); }
-      if (n > 80 || !cur) clearInterval(pl);
+      stable = (sig === last) ? stable + 1 : 0; last = sig;
+      // Закінчуємо, коли значення встановились (0,5 с без змін), але не раніше 1 с і не пізніше 2,5 с.
+      if (!cur || n >= 25 || (n >= 10 && stable >= 5)) { clearInterval(pl); if (cur) debug(); }
     }, 100);
   }
   function mark(){
