@@ -3,19 +3,17 @@ import SwiftUI
 struct ControlScreen: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var browser: BrowserStore
-    @Environment(\.verticalSizeClass) private var vsc
 
     var body: some View {
-        let landscape = vsc == .compact
-        let m: CGFloat = landscape ? 48 : Theme.margin
+        let m: CGFloat = Theme.margin
         VStack(spacing: 0) {
-            if !landscape && !model.keyboardOn { header.padding(.top, 8).padding(.bottom, 12) }
-            TrackpadCard(landscape: landscape)
-                .padding(.top, landscape || model.keyboardOn ? 8 : 0)
+            if !model.keyboardOn { header.padding(.top, 8).padding(.bottom, 12) }
+            TrackpadCard()
+                .padding(.top, model.keyboardOn ? 8 : 0)
             Spacer().frame(height: 14)
-            AddressRow(browser: browser, height: landscape ? 46 : 48)
+            AddressRow(browser: browser, height: 48)
             Spacer().frame(height: Theme.gap)
-            BottomBar(height: landscape ? 54 : 62)
+            BottomBar(height: 62)
             if model.keyboardOn { ModifierRow().padding(.horizontal, -m + 6).padding(.top, 4) }
         }
         .padding(.horizontal, m)
@@ -33,16 +31,14 @@ struct ControlScreen: View {
 
 struct TrackpadCard: View {
     @EnvironmentObject var model: AppModel
-    var landscape: Bool
-
     var body: some View {
-        let radius: CGFloat = landscape ? 26 : 30
+        let radius: CGFloat = 30
         VStack(spacing: 0) {
             ZStack {
                 TrackpadSurface()
                 overlay.allowsHitTesting(false)
             }
-            ClickRow(height: landscape ? 48 : 56)
+            ClickRow(height: 56)
         }
         .background(Theme.card, in: RoundedRectangle(cornerRadius: radius))
         .clipShape(RoundedRectangle(cornerRadius: radius))
@@ -59,11 +55,11 @@ struct TrackpadCard: View {
                 Text("USB-C – HDMI або AirPlay").font(.system(size: 14)).foregroundStyle(Theme.dim)
             }
         } else {
-            VStack(spacing: landscape ? 8 : 10) {
+            VStack(spacing: 10) {
                 hint("Тягніть,", "щоб рухати курсор")
                 hint("Торкніться,", "щоб клікнути")
-                if !landscape { hint("Утримуйте й тягніть,", "щоб виділити") }
-                hint(landscape ? "Два пальці," : "Два пальці,", "щоб прокручувати")
+                hint("Утримуйте й тягніть,", "щоб виділити")
+                hint("Два пальці,", "щоб прокручувати")
             }
         }
     }
