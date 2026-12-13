@@ -263,7 +263,13 @@ enum WebScript {
   function watch(){
     if (mo) mo.disconnect();
     try {
-      mo = new MutationObserver(function(){ if (cur) mark(); });
+      var pend = false;
+      // Не частіше разу на кадр: YouTube змінює class плеєра сотні разів на секунду.
+      mo = new MutationObserver(function(){
+        if (pend || !cur) return;
+        pend = true;
+        requestAnimationFrame(function(){ pend = false; if (cur) mark(); });
+      });
       mo.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class','style','data-mxfs','data-mxfs-a','data-mxfs-h','data-mxfs-p']});
     } catch(e){}
   }
