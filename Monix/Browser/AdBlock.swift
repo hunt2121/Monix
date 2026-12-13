@@ -1,11 +1,20 @@
 import WebKit
+import JavaScriptCore
 
-/// Блокування реклами: скрипт для YouTube (чистить відповіді плеєра від рекламних блоків) і мережеві правила для рекламних доменів.
-/// Скрипт і правила лежать у `Monix/Resources` і вшиті в застосунок; при запуску застосунок перевіряє, чи в репозиторії є свіжіша версія,
-/// і зберігає її (діє з наступного запуску). Так реакцію на зміни YouTube можна випустити без нової збірки.
+/// Блокування реклами.
+/// 1) Вшиті: скрипт для YouTube, невеликий список рекламних доменів, перетворювач списків і рушій скриптлетів (Monix/Resources).
+/// 2) Під час роботи застосунок завантажує відкриті списки (uBlock Origin: filters, quick-fixes; EasyList), перетворює їх у правила WebKit
+///    і набір скриптлетів та зберігає. Нове діє з наступного запуску. Не частіше разу на 6 годин.
+/// 3) Скрипти й перетворювач теж оновлюються з репозиторію Monix без нової збірки.
 enum AdBlock {
-    private static let base = "https://raw.githubusercontent.com/hunt2121/Monix/main/Monix/Resources/"
+    private static let own = "https://raw.githubusercontent.com/hunt2121/Monix/main/Monix/Resources/"
+    private static let sources: [(name: String, url: String)] = [
+        ("ubo-filters", "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt"),
+        ("ubo-quick-fixes", "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt"),
+        ("easylist", "https://easylist.to/easylist/easylist.txt"),
+    ]
     private static let checkInterval: TimeInterval = 6 * 3600
+    private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
     private static var dir: URL {
         let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("adblock", isDirectory: true)
@@ -13,72 +22,118 @@ enum AdBlock {
         return d
     }
     private static func cached(_ name: String) -> String? { try? String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8) }
+    private static func save(_ text: String, _ name: String) { try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8) }
     private static func bundled(_ name: String, _ ext: String) -> String {
         Bundle.main.url(forResource: name, withExtension: ext).flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? (ext == "json" ? "[]" : "")
     }
+    private static func resource(_ name: String, _ ext: String) -> String { cached("\(name).\(ext)") ?? bundled(name, ext) }
 
-    /// Скрипт YouTube: свіжа копія з кешу, інакше вшита.
-    static var youtube: String { cached("adblock-youtube.js") ?? bundled("adblock-youtube", "js") }
-    static var rules: String { cached("adblock-rules.json") ?? bundled("adblock-rules", "json") }
+    /// Скрипт YouTube (кеш або вшитий).
+    static var youtube: String { resource("adblock-youtube", "js") }
+    /// Рушій скриптлетів із даними зі списків: `window.__mxSL = [...]` + код рушія.
+    static var scriptlets: String { "window.__mxSL=" + (cached("scriptlets.json") ?? "[]") + ";\n" + resource("adblock-engine", "js") }
 
-    static var list: WKContentRuleList?
+    // MARK: правила WebKit
+    private static var lists: [WKContentRuleList] = []
     private static var started = false
     static let ready = Notification.Name("MonixAdRulesReady")
 
     static func prepare() {
         guard !started else { return }
         started = true
-        compile(rules) { l in
-            if let l { list = l; NotificationCenter.default.post(name: ready, object: nil) }
-            else { compile(bundled("adblock-rules", "json")) { b in list = b; NotificationCenter.default.post(name: ready, object: nil) } }
+        let store = WKContentRuleListStore.default()
+        var pending = 2
+        func done() { pending -= 1; if pending == 0 { loaded = true; NotificationCenter.default.post(name: ready, object: nil) } }
+        // Вшитий невеликий список.
+        store?.compileContentRuleList(forIdentifier: "monix-ads", encodedContentRuleList: resource("adblock-rules", "json")) { l, _ in
+            DispatchQueue.main.async { if let l { lists.append(l) }; done() }
+        }
+        // Великий список, зібраний із завантажених фільтрів (вже скомпільований раніше).
+        store?.lookUpContentRuleList(forIdentifier: "monix-filters") { l, _ in
+            DispatchQueue.main.async { if let l { lists.append(l) }; done() }
         }
         update()
     }
 
-    private static func compile(_ json: String, _ done: @escaping (WKContentRuleList?) -> Void) {
-        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "monix-ads", encodedContentRuleList: json) { l, _ in
-            DispatchQueue.main.async { done(l) }
-        }
-    }
+    private static var loaded = false
 
     static func attach(to controller: WKUserContentController) {
         prepare()
-        if let l = list { controller.add(l); return }
+        if loaded { lists.forEach { controller.add($0) }; return }
         var token: NSObjectProtocol?
         token = NotificationCenter.default.addObserver(forName: ready, object: nil, queue: .main) { [weak controller] _ in
-            if let l = list { controller?.add(l) }
+            lists.forEach { controller?.add($0) }
             if let t = token { NotificationCenter.default.removeObserver(t) }
         }
     }
 
     // MARK: оновлення
-
-    /// Перевіряє нову версію скрипта й правил (не частіше разу на 6 годин). Некоректні або порожні файли відкидаються.
     static func update(force: Bool = false) {
         let key = "adblock.lastCheck"
-        let last = UserDefaults.standard.double(forKey: key)
-        if !force, Date().timeIntervalSince1970 - last < checkInterval { return }
-        fetch("adblock-youtube.js") { text in
-            guard let t = text, t.utf8.count > 1000, t.utf8.count < 300_000, t.contains("__mxab") else { return }
-            if t != cached("adblock-youtube.js") { try? t.write(to: dir.appendingPathComponent("adblock-youtube.js"), atomically: true, encoding: .utf8) }
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key)
-        }
-        fetch("adblock-rules.json") { text in
-            guard let t = text, t.utf8.count > 10, t.utf8.count < 2_000_000, t != cached("adblock-rules.json") else { return }
-            // Перевірка: правила мають скомпілюватись; інакше лишаємо попередні.
-            WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "monix-ads-check", encodedContentRuleList: t) { l, _ in
-                if l != nil { try? t.write(to: dir.appendingPathComponent("adblock-rules.json"), atomically: true, encoding: .utf8) }
+        if !force, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
+        q.async {
+            // 1) власні файли з репозиторію
+            let ownFiles = ["adblock-youtube.js", "adblock-engine.js", "adblock-convert.js", "adblock-rules.json"]
+            var changed = false
+            let g = DispatchGroup()
+            var got: [String: String] = [:]
+            let lock = NSLock()
+            for f in ownFiles {
+                g.enter(); fetch(own + f) { t in lock.lock(); got[f] = t; lock.unlock(); g.leave() }
             }
+            for s in sources {
+                g.enter(); fetch(s.url) { t in lock.lock(); got[s.name] = t; lock.unlock(); g.leave() }
+            }
+            g.wait()
+            for f in ownFiles {
+                guard let t = got[f], t.utf8.count > 10, t.utf8.count < 400_000 else { continue }
+                if f == "adblock-youtube.js", !t.contains("__mxab") { continue }
+                if t != cached(f) { save(t, f); changed = true }
+            }
+            var inputs: [[String: String]] = []
+            for s in sources {
+                if let t = got[s.name], t.utf8.count > 1000, t.utf8.count < 20_000_000 {
+                    if t != cached(s.name + ".txt") { save(t, s.name + ".txt"); changed = true }
+                }
+                if let t = cached(s.name + ".txt") { inputs.append(["name": s.name, "text": t]) }
+            }
+            if got.isEmpty { return }
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key)
+            guard changed || cached("scriptlets.json") == nil, !inputs.isEmpty else { return }
+            build(inputs)
         }
     }
 
-    private static func fetch(_ name: String, _ done: @escaping (String?) -> Void) {
-        guard let url = URL(string: base + name) else { return done(nil) }
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+    private static func fetch(_ urlString: String, _ done: @escaping (String?) -> Void) {
+        guard let url = URL(string: urlString) else { return done(nil) }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         req.setValue("Monix", forHTTPHeaderField: "User-Agent")
         URLSession.shared.dataTask(with: req) { data, resp, _ in
             guard let data, (resp as? HTTPURLResponse)?.statusCode == 200, let s = String(data: data, encoding: .utf8) else { return done(nil) }
             done(s)
         }.resume()
+    }
+
+    /// Перетворення списків (JavaScriptCore) → правила WebKit + скриптлети.
+    private static func build(_ inputs: [[String: String]]) {
+        guard let ctx = JSContext() else { return }
+        ctx.exceptionHandler = { _, _ in }
+        ctx.evaluateScript(resource("adblock-convert", "js"))
+        guard let fn = ctx.objectForKeyedSubscript("convert"), !fn.isUndefined,
+              let data = try? JSONSerialization.data(withJSONObject: inputs), let json = String(data: data, encoding: .utf8),
+              let out = fn.call(withArguments: [json])?.toString(), let od = out.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: od) as? [String: Any] else { return }
+        let net = obj["net"] as? [Any] ?? [], exc = obj["exc"] as? [Any] ?? [], cos = obj["cosmetic"] as? [Any] ?? []
+        if let sl = obj["scriptlets"], let d = try? JSONSerialization.data(withJSONObject: sl), let s = String(data: d, encoding: .utf8) { save(s, "scriptlets.json") }
+        // Спроби від повного набору до простішого: одна помилкова правило не повинне залишити без блокування.
+        let attempts: [[Any]] = [net + exc + cos, net + exc, Array(net.prefix(10000)) + Array(exc.prefix(1000))]
+        let store = WKContentRuleListStore.default()
+        func attempt(_ i: Int) {
+            guard i < attempts.count, let d = try? JSONSerialization.data(withJSONObject: attempts[i]), let s = String(data: d, encoding: .utf8) else { return }
+            store?.compileContentRuleList(forIdentifier: "monix-filters", encodedContentRuleList: s) { l, _ in
+                if l == nil { attempt(i + 1) }
+            }
+        }
+        attempt(0)
     }
 }
