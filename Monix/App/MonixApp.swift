@@ -63,11 +63,28 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let ws = scene as? UIWindowScene else { return }
         let w = UIWindow(windowScene: ws)
+        w.frame = ws.screen.bounds
         let host = UIHostingController(rootView: MonitorRoot().modifier(AppEnvironment()))
         host.view.backgroundColor = .black
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         w.rootViewController = host
         w.isHidden = false
         window = w
+        AppModel.shared.externalDidConnect(ws.screen)
+        NotificationCenter.default.addObserver(forName: UIScreen.modeDidChangeNotification, object: ws.screen, queue: .main) { [weak self, weak ws] _ in
+            if let ws { self?.refit(ws) }
+        }
+    }
+
+    /// Режим екрана на першому підключенні встановлюється вже після створення сцени: підганяємо вікно під нові межі.
+    func windowScene(_ windowScene: UIWindowScene, didUpdateCoordinateSpace previousCoordinateSpace: UICoordinateSpace, interfaceOrientation previousInterfaceOrientation: UIInterfaceOrientation, traitCollection previousTraitCollection: UITraitCollection) {
+        refit(windowScene)
+    }
+
+    private func refit(_ ws: UIWindowScene) {
+        window?.frame = ws.screen.bounds
+        window?.rootViewController?.view.frame = ws.screen.bounds
+        window?.rootViewController?.view.setNeedsLayout()
         AppModel.shared.externalDidConnect(ws.screen)
     }
 
