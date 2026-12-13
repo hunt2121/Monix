@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         if connectingSceneSession.role == .windowExternalDisplayNonInteractive {
             let c = UISceneConfiguration(name: "External", sessionRole: connectingSceneSession.role)
+            c.sceneClass = UIWindowScene.self
             c.delegateClass = ExternalSceneDelegate.self
             return c
         }
@@ -55,6 +56,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+@objc(ExternalSceneDelegate)
 final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
