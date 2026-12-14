@@ -83,6 +83,7 @@ enum WebScript {
     if (!isText(el) && !(el && el.isContentEditable)) { try{ if (a && a!==document.body) a.blur(); }catch(e){} window.getSelection().removeAllRanges(); }
     var f = el; while (f && f!==document.body && !(f.tabIndex>=0 || editable(f))) f = f.parentElement;
     if (f && f!==document.body) { try { var was = (document.activeElement===f); f.focus(); if (isText(f) && !was) { var n=f.value.length; f.setSelectionRange(n,n);} } catch(e){} }
+    if (M.checkFocus) setTimeout(M.checkFocus, 0);
   };
   M.mouseup = function(x,y){ if (fwd('mouseup',x,y,[])) return; pev('pointerup',x,y,0); ev('mouseup',x,y,0); M.down=false; };
   var SKIP_SEL = '.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-container button,[class*="skip-ad"],[class*="ad-skip"]';
@@ -197,6 +198,9 @@ enum WebScript {
     function check(){ var on = editable(document.activeElement); if (on !== last){ last = on; tell(on); } }
     document.addEventListener('focusin', function(){ setTimeout(check, 0); }, true);
     document.addEventListener('focusout', function(){ setTimeout(check, 50); }, true);
+    // Подій фокуса може не бути, коли вікно сторінки не в фокусі (зовнішній екран): тому ще й опитування.
+    setInterval(check, 250);
+    M.checkFocus = check;
   })();
   M.undo = function(){ document.execCommand('undo'); };
   window.__monix = M;
