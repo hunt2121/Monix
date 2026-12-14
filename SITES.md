@@ -36,7 +36,7 @@
 - Ризики: YouTube змінює антиблокування; SSAI-реклама не прибирається; синтаксична помилка у віддаленому скрипті вимикає блокування до виправлення; доступ на запис у `main` фактично керує скриптами на сторінках.
 
 ## 5. Іконка
-- Liquid Glass: `Monix/AppIconGlass.icon` (шар `Assets/monitor.svg`, градієнт зліва направо #4EA1FF→#9B7BFF, фон #101734→#2B1B6E). У `project.yml`: `ASSETCATALOG_COMPILER_APPICON_NAME: AppIconGlass`, `.icon` додано в ресурси явно (без цього збірка 19 взяла старий `AppIcon`).
+- Liquid Glass: `Monix/AppIcon.icon` (шар `Assets/monitor.svg`, градієнт зліва направо #4EA1FF→#9B7BFF, фон #101734→#2B1B6E). У `project.yml`: `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`, `.icon` додано в ресурси явно (без цього збірка 19 взяла старий `AppIcon`).
 - Збірки 19 і 20 `.icon` не підхопили (у IPA лишився старий `AppIcon` з «М»; розмір IPA однаковий 1451900). Тому старий набір `AppIcon.appiconset` видалено (є в історії git), `icon.json` переписано в канонічному вигляді Icon Composer (`automatic-gradient`, `position`). Результат у збірці 21 ще не перевірено. iOS 17 показує звичайну іконку, скло лише на iOS 26.
 
 ## 6. Як перевіряти збірку
