@@ -75,8 +75,11 @@ enum AdBlock {
 
     private static var loaded = false
     /// Стан блокування для діагностики (Налаштування → Діагностика): які списки завантажено і чи скомпільовано правила.
-    private(set) static var status = "блокування: ще не оновлювалось"
-    private static func setStatus(_ t: String) { DispatchQueue.main.async { status = t } }
+    private(set) static var status = UserDefaults.standard.string(forKey: "adblock.status") ?? "блокування: ще не оновлювалось"
+    private static func setStatus(_ t: String) {
+        UserDefaults.standard.set(t, forKey: "adblock.status")
+        DispatchQueue.main.async { status = t; AdBlockProgress.shared.objectWillChange.send() }
+    }
 
     static func attach(to controller: WKUserContentController) {
         prepare()
@@ -92,7 +95,7 @@ enum AdBlock {
     static func update(force: Bool = false) {
         // Ключ залежить від кількості списків: після додавання нового списку (RU AdList) перевірка не чекає 6 годин.
         let key = "adblock.lastCheck.\(sources.count)"
-        if !force, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
+        if !force, UserDefaults.standard.integer(forKey: "adblock.rules") > 0, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
         let pg = AdBlockProgress.shared
         DispatchQueue.main.async { pg.updating = true; pg.listsTotal = sources.count; pg.listsLoaded = 0 }
         q.async {
@@ -124,8 +127,11 @@ enum AdBlock {
             DispatchQueue.main.async { pg.updating = false }
             if got.isEmpty { setStatus("блокування: списки не завантажились (немає мережі?)"); return }
             setStatus("блокування: завантажено " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", "))
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key)
-            guard changed || cached("scriptlets.json") == nil, !inputs.isEmpty else { return }
+            if inputs.isEmpty { setStatus("блокування: немає жодного списку (завантажено: " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", ") + "); перевірте мережу"); DispatchQueue.main.async { pg.compile = .failed }; return }
+            // Якщо скомпільованих правил ще немає, будуємо їх навіть коли списки не змінились.
+            guard changed || cached("scriptlets.json") == nil || UserDefaults.standard.integer(forKey: "adblock.rules") == 0 else {
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key); return
+            }
             DispatchQueue.main.async { pg.compile = .running }
             build(inputs)
         }
@@ -143,27 +149,30 @@ enum AdBlock {
 
     /// Перетворення списків (JavaScriptCore) → правила WebKit + скриптлети.
     private static func build(_ inputs: [[String: String]]) {
-        func fail() { DispatchQueue.main.async { AdBlockProgress.shared.compile = .failed } }
-        guard let ctx = JSContext() else { fail(); return }
-        ctx.exceptionHandler = { _, _ in }
+        var jsError = ""
+        func fail(_ why: String) { setStatus("блокування: " + why); DispatchQueue.main.async { AdBlockProgress.shared.compile = .failed } }
+        guard let ctx = JSContext() else { fail("немає JavaScriptCore"); return }
+        ctx.exceptionHandler = { _, e in jsError = e?.toString() ?? "?" }
         ctx.evaluateScript(resource("adblock-convert", "js"))
         guard let fn = ctx.objectForKeyedSubscript("convert"), !fn.isUndefined,
               let data = try? JSONSerialization.data(withJSONObject: inputs), let json = String(data: data, encoding: .utf8),
               let out = fn.call(withArguments: [json])?.toString(), let od = out.data(using: .utf8),
-              let obj = try? JSONSerialization.jsonObject(with: od) as? [String: Any] else { fail(); return }
+              let obj = try? JSONSerialization.jsonObject(with: od) as? [String: Any] else { fail("перетворення списків не вдалось" + (jsError.isEmpty ? "" : ": " + jsError)); return }
         let net = obj["net"] as? [Any] ?? [], exc = obj["exc"] as? [Any] ?? [], cos = obj["cosmetic"] as? [Any] ?? []
         if let sl = obj["scriptlets"], let d = try? JSONSerialization.data(withJSONObject: sl), let s = String(data: d, encoding: .utf8) { save(s, "scriptlets.json") }
         // Спроби від повного набору до простішого: одна помилкова правило не повинне залишити без блокування.
         let attempts: [[Any]] = [net + exc + cos, net + exc, Array(net.prefix(10000)) + Array(exc.prefix(1000))]
         let store = WKContentRuleListStore.default()
+        var lastErr = ""
         func attempt(_ i: Int) {
-            guard i < attempts.count else { DispatchQueue.main.async { AdBlockProgress.shared.compile = .failed }; return }
+            guard i < attempts.count else { fail("WebKit не прийняв правила (net \(net.count), exc \(exc.count), cos \(cos.count)): " + lastErr); return }
             guard let d = try? JSONSerialization.data(withJSONObject: attempts[i]), let s = String(data: d, encoding: .utf8) else { return }
-            store?.compileContentRuleList(forIdentifier: "monix-filters", encodedContentRuleList: s) { l, _ in
-                if l == nil { attempt(i + 1) }
+            store?.compileContentRuleList(forIdentifier: "monix-filters", encodedContentRuleList: s) { l, e in
+                if l == nil { lastErr = (e as NSError?)?.localizedDescription ?? "невідомо"; attempt(i + 1) }
                 else {
                     let n = attempts[i].count
                     UserDefaults.standard.set(n, forKey: "adblock.rules")
+                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "adblock.lastCheck.\(sources.count)")
                     DispatchQueue.main.async { AdBlockProgress.shared.rules = n; AdBlockProgress.shared.compile = .done }
                     setStatus("блокування: правила скомпільовано (спроба \(i + 1), net \(net.count), exc \(exc.count), cos \(cos.count)); діють після перезапуску")
                 }
