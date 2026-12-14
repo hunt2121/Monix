@@ -21,7 +21,7 @@ final class AppModel: ObservableObject {
     @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
     /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.
     var fsReport: String {
-        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + fsRaw }
+        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + fsRaw }
         set { fsRaw = newValue }
     }
 

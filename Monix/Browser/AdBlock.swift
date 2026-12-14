@@ -57,6 +57,9 @@ enum AdBlock {
     }
 
     private static var loaded = false
+    /// Стан блокування для діагностики (Налаштування → Діагностика): які списки завантажено і чи скомпільовано правила.
+    private(set) static var status = "блокування: ще не оновлювалось"
+    private static func setStatus(_ t: String) { DispatchQueue.main.async { status = t } }
 
     static func attach(to controller: WKUserContentController) {
         prepare()
@@ -70,7 +73,8 @@ enum AdBlock {
 
     // MARK: оновлення
     static func update(force: Bool = false) {
-        let key = "adblock.lastCheck"
+        // Ключ залежить від кількості списків: після додавання нового списку (RU AdList) перевірка не чекає 6 годин.
+        let key = "adblock.lastCheck.\(sources.count)"
         if !force, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
         q.async {
             // 1) власні файли з репозиторію
@@ -98,7 +102,8 @@ enum AdBlock {
                 }
                 if let t = cached(s.name + ".txt") { inputs.append(["name": s.name, "text": t]) }
             }
-            if got.isEmpty { return }
+            if got.isEmpty { setStatus("блокування: списки не завантажились (немає мережі?)"); return }
+            setStatus("блокування: завантажено " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", "))
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key)
             guard changed || cached("scriptlets.json") == nil, !inputs.isEmpty else { return }
             build(inputs)
@@ -133,6 +138,7 @@ enum AdBlock {
             guard i < attempts.count, let d = try? JSONSerialization.data(withJSONObject: attempts[i]), let s = String(data: d, encoding: .utf8) else { return }
             store?.compileContentRuleList(forIdentifier: "monix-filters", encodedContentRuleList: s) { l, _ in
                 if l == nil { attempt(i + 1) }
+                else { setStatus("блокування: правила скомпільовано (спроба \(i + 1), net \(net.count), exc \(exc.count), cos \(cos.count)); діють після перезапуску") }
             }
         }
         attempt(0)
