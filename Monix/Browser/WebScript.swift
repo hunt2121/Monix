@@ -412,8 +412,10 @@ enum WebScript {
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     post(false);
     try { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } catch(e){}
-    // Після виходу відео могло лишитись без картинки (шар відео втрачено під час зміни стилів предків): примусово перемальовуємо його.
-    try { var vn = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (vn) { var rp = function(){ var d = vn.style.display; vn.style.display = 'none'; void vn.offsetHeight; vn.style.display = d; }; requestAnimationFrame(rp); setTimeout(rp,300); } } catch(e){}
+    // Після виходу відео могло лишитись без картинки (білий прямокутник): шар відео втрачається. Перебудовуємо відображення плеєра (display:none на мить) кілька разів.
+    try { var rp = function(n){ try { var d = n.style.display; n.style.display = 'none'; void n.offsetHeight; n.style.display = d; } catch(e){} };
+      var vn = el.tagName==='VIDEO' ? el : el.querySelector('video');
+      [0,300,1000].forEach(function(t){ setTimeout(function(){ requestAnimationFrame(function(){ if (vn) rp(vn); if (el !== vn && el.tagName !== 'IFRAME') rp(el); }); }, t); }); } catch(e){}
     if (notify) settle(el);
     if (notify) { try { window.webkit.messageHandlers.mxdbg.postMessage('ВИХІД '+location.host+'\nвикликів: '+calls.join('; ')); } catch(e){} }
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
