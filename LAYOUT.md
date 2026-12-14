@@ -68,7 +68,7 @@
 [func button] Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 245 / 255))
 [func button] .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
 [func button] .buttonStyle(.plain)
-[func button] .glass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+[func button] .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.28), lineWidth: 1))
 ```
 
 ## Файл: Monix/UI/Icons.swift — Monix: значки (геометрія)

@@ -77,7 +77,7 @@ struct TrackpadCard: View {
     }
 }
 
-/// Дві окремі кнопки Liquid Glass; радіус 22 концентричний із карткою (30) при відступі 8.
+/// Дві окремі кнопки з тонкою обводкою (без скла); радіус 22 концентричний із карткою (30) при відступі 8.
 struct ClickRow: View {
     @EnvironmentObject var model: AppModel
     var height: CGFloat
@@ -98,6 +98,6 @@ struct ClickRow: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
-        .glass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.28), lineWidth: 1))
     }
 }
