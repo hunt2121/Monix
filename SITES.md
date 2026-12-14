@@ -1,0 +1,49 @@
+# Monix: що зроблено для правильної роботи YouTube та інших сайтів
+
+Записано, щоб не забути. Перед змінами в `Monix/Browser/` і `Monix/Resources/adblock-*` прочитати цей файл.
+Усі коміти Monix: `[skip ci]`. Збірка лише після слова автора «Збирай» (`build.yml` запускається і від кожного пушу без `[skip ci]`).
+
+## 1. Браузер і екран
+- WKWebView з підміною під Safari для комп'ютера (`WebScript.macSpoof`), розмір екрана за зовнішнім монітором (1920×1080 за замовчуванням).
+- Користувацькі скрипти ставляться в `BrowserTab.install(on:screen:)` у порядку: screenSetup, source, macSpoof, `AdBlock.scriptlets`, `AdBlock.youtube`, fullscreen.
+- Віддалений/хмарний браузер автор відкинув. Лишаємось на WebKit.
+
+## 2. Повний екран (`WebScript.fullscreen`)
+Рідний повний екран WKWebView на iPhone ненадійний (`isElementFullscreenEnabled` лише для відео). Тому свій поліфіл:
+- Елемент розтягується через атрибути `data-mxfs`, `-a`, `-p`, `html[data-mxfs-h]` і змінні `--mx-l/t/w/h` з visualViewport.
+- `document.fullscreenElement` повертає запитаний елемент (`reqEl`), інакше YouTube вважає, що повного екрана немає.
+- Запит на `HTML` перенаправляється на `.html5-video-player`.
+- YouTube для виходу знову викликає `requestFullscreen`. Евристика: повторний запит того ж елемента пізніше ніж за 500 мс = вихід (`unwind(true)`).
+- Після виходу відновлюються inline-стилі відео та батька (знімок `snap`, `back()` на 0/150 мс і resize на 600 мс): інакше зникала картинка в малому плеєрі (на пристрої не перевірено).
+- Стандартний повний екран відео: перехоплені `webkitEnterFullscreen`, `webkitSetPresentationMode('fullscreen')`, `webkitpresentationmodechanged`; викликаються події `webkitbeginfullscreen/webkitendfullscreen`; `video[data-mxfs]{object-fit:contain}`.
+- Діагностика: Налаштування → «Діагностика повного екрана».
+- Як це працює в YouTube (з base.js): стан «повний екран» лише коли `document.fullscreenElement` == корінь плеєра або `<video>`.
+
+## 3. Кнопка «Пропустити рекламу»
+- YouTube перевіряє `event.isTrusted`: штучний клік реклами не пропускає (`onAbnormalityDetected`).
+- Справжній дотик через приватний UIKit (`TrustedTap.swift`) не спрацював (потрапляв у звичайний UIView) і був видалений. Не повертати.
+- Рішення: обгортка `EventTarget.prototype.addEventListener` для `click` на елементах із класом /skip/i. Наш клік із прапорцем `__mxTrust` передається слухачу як Proxy з `isTrusted === true`. `M.click` шле такий клік на `SKIP_SEL`.
+- `adblock-youtube.js` додатково сам тисне «Пропустити» кожні 500 мс при `.html5-video-player.ad-showing`.
+- Перемотування реклами автор відкинув («неможливо»).
+
+## 4. Блокування реклами
+Скрипти написано з нуля за описами фільтрів uBlock Origin (uAssets, GPLv3); самі списки завантажуються під час роботи й у репозиторій не кладуться.
+- **YouTube** (`Monix/Resources/adblock-youtube.js`): чистка відповідей `adPlacements`, `adSlots`, `playerAds` (також `playerResponse.*`, Shorts `entries[].command.reelWatchEndpoint.adClientParams.isAd`) через `ytInitialPlayerResponse`, `JSON.parse`, `fetch`, `XMLHttpRequest`; прискорення `setTimeout` 17000; косметичне приховування.
+- **Списки** (`AdBlock.swift`, не частіше ніж раз на 6 год): uBO `filters.txt`, `quick-fixes.txt`, EasyList. Конвертер `adblock-convert.js` (у JavaScriptCore) робить правила WKContentRuleList (ліміти: мережеві 30000, винятки 4000, косметичні за доменом 5000, загальні селектори пачками по 60) і записи скриптлетів. Якщо компіляція падає, запасні спроби: повний набір, мережеві+винятки, перші 10000+1000.
+- **Скриптлети** (`adblock-engine.js`, дані в `window.__mxSL`): set/set-constant, json-prune, json-prune-fetch-response, json-prune-xhr-response, trusted-replace-xhr/fetch-response, trusted-rpfr, nano-stb, nostif/no-setTimeout-if/setTimeout-defuser, aopr/aopw. Важливо: кілька `set` для однієї голови (`ytInitialPlayerResponse.*`) не повинні перезаписувати один одного (реєстр `setter.__mx`).
+- **Автооновлення власних файлів** (`adblock-youtube.js`, `adblock-engine.js`, `adblock-convert.js`, `adblock-rules.json`) з `https://raw.githubusercontent.com/hunt2121/Monix/main/Monix/Resources/` у Application Support/adblock. Перевірка: розмір, маркер `__mxab`, правила мають компілюватись. Нові дані діють після наступного запуску.
+- `adblock-rules.json`: 32 правила (29 рекламних хостів + 3 шляхи YouTube).
+- Ризики: YouTube змінює антиблокування; SSAI-реклама не прибирається; синтаксична помилка у віддаленому скрипті вимикає блокування до виправлення; доступ на запис у `main` фактично керує скриптами на сторінках.
+
+## 5. Іконка
+- Liquid Glass: `Monix/AppIconGlass.icon` (шар `Assets/monitor.svg`, градієнт зліва направо #4EA1FF→#9B7BFF, фон #101734→#2B1B6E). У `project.yml`: `ASSETCATALOG_COMPILER_APPICON_NAME: AppIconGlass`, `.icon` додано в ресурси явно (без цього збірка 19 взяла старий `AppIcon`).
+- Старий набір `Assets.xcassets/AppIcon.appiconset` (літера «М») лишено як запасний. iOS 17 показує звичайну іконку, скло лише на iOS 26.
+
+## 6. Як перевіряти збірку
+- Запуск: `gh api -X POST repos/hunt2121/Monix/actions/workflows/build.yml/dispatches -f ref=main`.
+- Реліз брати лише за тегом `ipa-<run_number>` (`releases/tags/ipa-N`), не `releases[0]`. Файл: `-H "Accept: application/octet-stream" repos/.../releases/assets/<id>`.
+- Розмір IPA і вміст: `unzip -p … Payload/Monix.app/Monix | strings | grep`.
+- Пріоритет: GitHub лише через `gh api` REST (GraphQL заблокований).
+
+## 7. Не перевірено на пристрої (станом на запис)
+Блокування реклами зі списками, обгортка пропуску реклами, картинка після виходу з повного екрана, стандартний повний екран відео, іконка Liquid Glass.
