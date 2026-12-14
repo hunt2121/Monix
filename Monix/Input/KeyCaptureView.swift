@@ -47,6 +47,7 @@ final class KeyCaptureUIView: UIView, UIKeyInput {
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         guard let m = model else { return super.pressesBegan(presses, with: event) }
+        m.hardwareKeyboard = true
         var handled = false
         for p in presses {
             guard let key = p.key else { continue }

@@ -10,6 +10,8 @@ final class AppModel: ObservableObject {
 
     @Published var route: Route = .control
     @Published var keyboardOn = false
+    /// Фізична клавіатура: ставимо лише за сповіщенням про підключення або натисканням її клавіші (GCKeyboard.coalesced на старті не вважаємо: міг хибно бути не nil).
+    var hardwareKeyboard = false
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
@@ -31,6 +33,9 @@ final class AppModel: ObservableObject {
     func start() {
         monitor.model = self
         hardware.start(self)
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { [weak self] _ in self?.hardwareKeyboard = true }
+        nc.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { [weak self] _ in self?.hardwareKeyboard = false }
         BackgroundAudio.shared.setEnabled(settings.backgroundPlayback)
     }
 
@@ -49,10 +54,10 @@ final class AppModel: ObservableObject {
     /// Клавіатуру відкрито автоматично через поле вводу (її ж і ховаємо, коли фокус зник).
     private var autoKeyboard = false
     func toggleKeyboard() { autoKeyboard = false; keyboardOn.toggle() }
-    /// Поле вводу в браузері отримало фокус: показати екранну клавіатуру (перевірку на фізичну прибрано: автор без периферії, а GCKeyboard міг хибно показувати клавіатуру).
+    /// Поле вводу в браузері отримало фокус: показати екранну клавіатуру якщо фізичної немає (див. hardwareKeyboard).
     func fieldFocus(_ on: Bool) {
         if on {
-            guard !keyboardOn else { return }
+            guard !hardwareKeyboard, !keyboardOn else { return }
             keyboardOn = true; autoKeyboard = true
         } else if autoKeyboard {
             keyboardOn = false; autoKeyboard = false
