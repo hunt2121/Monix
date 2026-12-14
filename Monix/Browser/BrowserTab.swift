@@ -49,7 +49,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         cfg.defaultWebpagePreferences.preferredContentMode = .desktop
         Self.install(on: cfg.userContentController, screen: screenSize)
         AdBlock.attach(to: cfg.userContentController)
-        cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
+        cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on); if !on { self?.revive() } }, name: "mxfs")
         cfg.userContentController.add(ReportHandler { AppModel.shared.fsReport = $0 }, name: "mxdbg")
         cfg.userContentController.add(ReportHandler { AppModel.shared.noteVideo($0) }, name: "mxvid")
         cfg.userContentController.add(ReportHandler { AppModel.shared.noteVideoDump($0) }, name: "mxvdiag")
@@ -84,6 +84,17 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     var displayTitle: String { title.isEmpty ? (host.isEmpty ? "Початкова сторінка" : host) : title }
 
     func load(_ u: URL) { webView.load(URLRequest(url: u)) }
+    /// Після виходу з повного екрана відео в DOM ціле, але не малюється (діагностика 14.12, YouTube і animevost). Перемальовуємо вебвʼю й перезапускаємо відео.
+    func revive() {
+        for d in [0.15, 0.7] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in
+                guard let w = self?.webView else { return }
+                w.isHidden = true
+                DispatchQueue.main.async { w.isHidden = false; w.setNeedsLayout(); w.layoutIfNeeded() }
+                w.evaluateJavaScript("window.__monixRevive && window.__monixRevive()", completionHandler: nil)
+            }
+        }
+    }
     func exitFullscreen() {
         if Self.nativeFullscreen { webView.closeAllMediaPresentations(completionHandler: {}) }
         webView.evaluateJavaScript("window.__monixFsExit && window.__monixFsExit()", completionHandler: nil)

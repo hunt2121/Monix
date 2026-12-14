@@ -364,6 +364,12 @@ enum WebScript {
       window.webkit.messageHandlers.mxvdiag.postMessage(o.join('\n'));
     } catch(e){ try { window.webkit.messageHandlers.mxvdiag.postMessage(tag + ' помилка знімка: ' + e); } catch(e2){} }
   }
+  // Після виходу відео ціле й відтворюється, але його шар WebKit не перемальовано: перезапускаємо відтворення (пауза/плей) у цьому фреймі й у вкладених.
+  function revive(){
+    try { document.querySelectorAll('video').forEach(function(v){ if (!v.paused && !v.ended) { v.pause(); var p = v.play(); if (p && p.catch) p.catch(function(){}); } }); } catch(e){}
+    try { document.querySelectorAll('iframe').forEach(function(f){ try { f.contentWindow.postMessage({__mxfs:1,op:'revive'},'*'); } catch(e){} }); } catch(e){}
+  }
+  window.__monixRevive = revive;
   function settle(el){
     clearTimeout(timer);
     window.dispatchEvent(new Event('resize'));
@@ -454,6 +460,7 @@ enum WebScript {
       if (fr) enter.call(fr);
     } else if (d.op==='leave') { if (cur && cur.tagName==='IFRAME') unwind(true); }
     else if (d.op==='exit') { if (cur && e.source===window.parent) unwind(true); }
+    else if (d.op==='revive') { revive(); }
   });
   function leave(){ calls.push((Date.now()-t0)+'мс exitFullscreen'+(cur?'':' (вже не на весь екран)')); unwind(true); return Promise.resolve(); }
   function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }
