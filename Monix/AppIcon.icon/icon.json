@@ -20,6 +20,10 @@
             {
               "appearance": "dark",
               "value": "monitor-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "monitor-tinted.svg"
             }
           ]
         }
@@ -50,6 +54,12 @@
       "appearance": "dark",
       "value": {
         "automatic-gradient": "extended-srgb:0.11000,0.11000,0.12000,1.00000"
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "automatic-gradient": "extended-srgb:0.16000,0.16000,0.16000,1.00000"
       }
     }
   ]
