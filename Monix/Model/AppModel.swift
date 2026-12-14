@@ -49,10 +49,10 @@ final class AppModel: ObservableObject {
     /// Клавіатуру відкрито автоматично через поле вводу (її ж і ховаємо, коли фокус зник).
     private var autoKeyboard = false
     func toggleKeyboard() { autoKeyboard = false; keyboardOn.toggle() }
-    /// Поле вводу в браузері отримало фокус: показати екранну клавіатуру, якщо фізичної немає.
+    /// Поле вводу в браузері отримало фокус: показати екранну клавіатуру (перевірку на фізичну прибрано: автор без периферії, а GCKeyboard міг хибно показувати клавіатуру).
     func fieldFocus(_ on: Bool) {
         if on {
-            guard GCKeyboard.coalesced == nil, !keyboardOn else { return }
+            guard !keyboardOn else { return }
             keyboardOn = true; autoKeyboard = true
         } else if autoKeyboard {
             keyboardOn = false; autoKeyboard = false
