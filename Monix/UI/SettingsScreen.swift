@@ -1,78 +1,116 @@
 import SwiftUI
 
+/// Налаштування: системні елементи (NavigationStack + Form, великий заголовок, системні картки),
+/// як у BandFace. Значки — у кольорових плитках 30 pt.
 struct SettingsScreen: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("Налаштування").font(.system(size: 34, weight: .bold))
-                    Spacer()
-                    Button { model.route = .control } label: {
-                        MXIcon(kind: .check, color: .white)
-                            .frame(width: 44, height: 44).background(Theme.blue, in: Circle())
-                            .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 0.8))
-                    }.buttonStyle(.plain)
-                }.padding(.top, 8).padding(.bottom, 4)
-
-                section("Трекпад") {
-                    row("Розмір курсора") { seg(["1×", "2×", "3×"], index: s.cursorScale - 1) { s.cursorScale = $0 + 1 } }
-                    row("Швидкість курсора") { Slider(value: $s.cursorSpeed).tint(Theme.blue).frame(width: 152) }
-                    row("Швидкість прокрутки") { Slider(value: $s.scrollSpeed).tint(Theme.blue).frame(width: 152) }
-                    row("Зворотна прокрутка") { Toggle("", isOn: $s.reverseScroll).labelsHidden().tint(Theme.green) }
-                }
-                section("Браузер") {
-                    row("Пошукова система") {
-                        Menu { ForEach(SearchEngine.allCases) { e in Button(e.rawValue) { s.searchEngine = e } } } label: { value(s.searchEngine.rawValue) }
+        NavigationStack {
+            Form {
+                Section("Трекпад") {
+                    Picker("Розмір курсора", selection: $s.cursorScale) {
+                        ForEach(1...3, id: \.self) { Text("\($0)×").tag($0) }
+                    }.pickerStyle(.menu)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Швидкість курсора")
+                        Slider(value: $s.cursorSpeed)
                     }
-                    row("Домашня сторінка") {
-                        Menu { ForEach(HomePage.allCases) { h in Button(h.rawValue) { s.homePage = h } } } label: { value(s.homePage.rawValue) }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Швидкість прокрутки")
+                        Slider(value: $s.scrollSpeed)
                     }
+                    Toggle("Зворотна прокрутка", isOn: $s.reverseScroll)
                 }
-                section("Зовнішній екран") {
-                    row("Роздільність") {
-                        seg(Resolution.allCases.map(\.rawValue), index: Resolution.allCases.firstIndex(of: s.resolution) ?? 1) { s.resolution = Resolution.allCases[$0] }
-                    }
-                    row("Зараз") { value(model.externalInfo) }
+                Section("Браузер") {
+                    Picker(selection: $s.searchEngine) {
+                        ForEach(SearchEngine.allCases) { Text($0.rawValue).tag($0) }
+                    } label: { tileLabel("Пошукова система", .search) }.pickerStyle(.menu)
+                    Picker(selection: $s.homePage) {
+                        ForEach(HomePage.allCases) { Text($0.rawValue).tag($0) }
+                    } label: { tileLabel("Домашня сторінка", .home) }.pickerStyle(.menu)
                 }
-                section("Діагностика повного екрана") {
-                    Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.dim)
-                        .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                Section("Зовнішній екран") {
+                    Picker(selection: $s.resolution) {
+                        ForEach(Resolution.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    } label: { tileLabel("Роздільність", .resolution) }.pickerStyle(.menu)
+                    LabeledContent { Text(model.externalInfo) } label: { tileLabel("Зараз", .current) }
                 }
-                section("Фонове відтворення") {
-                    row("Блокування екрана не зупиняє відео") { Toggle("", isOn: $s.backgroundPlayback).labelsHidden().tint(Theme.green) }
+                Section("Діагностика повного екрана") {
+                    Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                Section("Фонове відтворення") {
+                    Toggle(isOn: $s.backgroundPlayback) { tileLabel("Блокування екрана не зупиняє відео", .play) }
                 }
             }
-            .padding(.horizontal, Theme.margin)
+            .navigationTitle("Налаштування")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { confirmButton }
+            }
+        }
+    }
+
+    @ViewBuilder private var confirmButton: some View {
+        if #available(iOS 26, *) {
+            Button(role: .confirm) { model.route = .control }
+        } else {
+            Button { model.route = .control } label: { Image(systemName: "checkmark") }
         }
     }
 
-    private func section<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.dim).padding(.leading, 14)
-            VStack(spacing: 0, content: c).background(Theme.card, in: RoundedRectangle(cornerRadius: 10))
-        }.padding(.top, 20)
+    private func tileLabel(_ t: String, _ tile: Tile) -> some View {
+        Label {
+            Text(t)
+        } icon: {
+            ZStack {
+                let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+                shape.fill(LinearGradient(colors: tile.colors, startPoint: .top, endPoint: .bottom))
+                MXIcon(kind: tile.kind, color: .white, u: tile.scale, base: 1.9 / tile.scale)
+                    .offset(x: tile.shift.width, y: tile.shift.height)
+            }
+            .frame(width: 30, height: 30)
+        }
     }
 
-    private func row<T: View>(_ t: String, @ViewBuilder _ trailing: () -> T) -> some View {
-        HStack { Text(t).font(.system(size: 15)); Spacer(minLength: 8); trailing() }
-            .padding(.horizontal, 16).frame(minHeight: 44)
-    }
+    /// Плитка: колір, значок, масштаб значка (найбільший розмір ≈ 16 pt) і зсув для оптичного центрування.
+    private enum Tile {
+        case search, home, resolution, current, play
 
-    private func value(_ t: String) -> some View { Text(t).font(.system(size: 15)).foregroundStyle(Theme.dim) }
-
-    private func seg(_ items: [String], index: Int, _ set: @escaping (Int) -> Void) -> some View {
-        HStack(spacing: 2) {
-            ForEach(items.indices, id: \.self) { i in
-                Button { set(i) } label: {
-                    Text(items[i]).font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).frame(height: 24)
-                        .background(i == index ? Color(red: 70 / 255, green: 74 / 255, blue: 86 / 255) : .clear, in: RoundedRectangle(cornerRadius: 7))
-                }.buttonStyle(.plain)
+        var kind: MXIconKind {
+            switch self {
+            case .search: return .search
+            case .home: return .home
+            case .resolution, .current: return .display
+            case .play: return .play
             }
         }
-        .padding(2).frame(width: 232).background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
+        var scale: CGFloat {
+            switch self {
+            case .search: return 0.89
+            case .home, .resolution, .current: return 0.75
+            case .play: return 0.9
+            }
+        }
+        var shift: CGSize {
+            switch self {
+            case .search: return CGSize(width: 0.2, height: 0.2)
+            case .home: return CGSize(width: 0, height: -0.85)
+            case .resolution, .current: return .zero
+            case .play: return CGSize(width: 1.0, height: 0.3)
+            }
+        }
+        var colors: [Color] {
+            func c(_ h: UInt32) -> Color { Color(red: Double(h >> 16 & 0xFF) / 255, green: Double(h >> 8 & 0xFF) / 255, blue: Double(h & 0xFF) / 255) }
+            switch self {
+            case .search: return [c(0x5AB0FF), c(0x0A6BE6)]
+            case .home: return [c(0xFFB340), c(0xF08A0A)]
+            case .resolution: return [c(0xC878F0), c(0x8A3CD2)]
+            case .current: return [c(0x9A9AA0), c(0x6E6E74)]
+            case .play: return [c(0x5CDC78), c(0x22A448)]
+            }
+        }
     }
 }

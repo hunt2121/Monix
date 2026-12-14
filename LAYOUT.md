@@ -119,31 +119,13 @@
 Статус: 🔒
 
 ```
-[var body] VStack(alignment: .leading, spacing: 0) {
-[var body] Text("Налаштування").font(.system(size: 34, weight: .bold))
-[var body] Spacer()
-[var body] .frame(width: 44, height: 44).background(Theme.blue, in: Circle())
-[var body] .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 0.8))
-[var body] }.buttonStyle(.plain)
-[var body] }.padding(.top, 8).padding(.bottom, 4)
-[var body] row("Швидкість курсора") { Slider(value: $s.cursorSpeed).tint(Theme.blue).frame(width: 152) }
-[var body] row("Швидкість прокрутки") { Slider(value: $s.scrollSpeed).tint(Theme.blue).frame(width: 152) }
-[var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.dim)
-[var body] .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(14)
-[var body] .padding(.horizontal, Theme.margin)
-[func section] VStack(alignment: .leading, spacing: 8) {
-[func section] Text(title.uppercased()).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.dim).padding(.leading, 14)
-[func section] VStack(spacing: 0, content: c).background(Theme.card, in: RoundedRectangle(cornerRadius: 10))
-[func section] }.padding(.top, 20)
-[func row] HStack { Text(t).font(.system(size: 15)); Spacer(minLength: 8); trailing() }
-[func row] .padding(.horizontal, 16).frame(minHeight: 44)
-[func value] private func value(_ t: String) -> some View { Text(t).font(.system(size: 15)).foregroundStyle(Theme.dim) }
-[func seg] HStack(spacing: 2) {
-[func seg] Text(items[i]).font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
-[func seg] .frame(maxWidth: .infinity).frame(height: 24)
-[func seg] .background(i == index ? Color(red: 70 / 255, green: 74 / 255, blue: 86 / 255) : .clear, in: RoundedRectangle(cornerRadius: 7))
-[func seg] }.buttonStyle(.plain)
-[func seg] .padding(2).frame(width: 232).background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
+[var body] VStack(alignment: .leading, spacing: 4) {
+[var body] VStack(alignment: .leading, spacing: 4) {
+[var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+[var body] .navigationBarTitleDisplayMode(.large)
+[func tileLabel] let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+[func tileLabel] .offset(x: tile.shift.width, y: tile.shift.height)
+[func tileLabel] .frame(width: 30, height: 30)
 ```
 
 ## Файл: Monix/UI/TabsScreen.swift — Monix: вкладки

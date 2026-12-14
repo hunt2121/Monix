@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Набір іконок у стилі Claude (геометрія 1-в-1 з макета): однорідний штрих, округлі кінці.
 /// Координати — від центру іконки (одиниця = 1 pt при u = 1), штрих = base × u.
-enum MXIconKind { case keyboard, keyboardFilled, paste, star, plus, gear, back, reload, pageMenu, tabs, display, check, close, search }
+enum MXIconKind { case keyboard, keyboardFilled, paste, star, plus, gear, back, reload, pageMenu, tabs, display, check, close, search, home, play }
 
 struct MXIcon: View {
     var kind: MXIconKind
@@ -112,6 +112,11 @@ struct MXIcon: View {
             stroke(rr(fx, fx, s, s, r))
         case .display:
             stroke(rr(-11, -8.5, 22, 15, 3.6)); stroke(poly([pt(-4.5, 10), pt(4.5, 10)]))
+        case .home:
+            stroke(poly([pt(-11, 1), pt(0, -9.5), pt(11, 1)])); stroke(poly([pt(-7.5, -1.5), pt(-7.5, 10), pt(7.5, 10), pt(7.5, -1.5)]))
+            stroke(poly([pt(-2.6, 10), pt(-2.6, 4), pt(2.6, 4), pt(2.6, 10)]))
+        case .play:
+            stroke(poly([pt(-5, -8.5), pt(-5, 8.5), pt(9, 0)], closed: true))
         case .check:
             stroke(poly([pt(-8, 0.5), pt(-2.5, 6.5), pt(8.5, -6.5)]), 1.25)
         case .close:
