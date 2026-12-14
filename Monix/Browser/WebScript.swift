@@ -250,6 +250,7 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
+  var isYT = /(^|\.)youtube\.com$/.test(location.hostname);
   var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0, reqEl = null, scr = null, calls = [], enterAt = 0, snap = [];
   // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
@@ -421,7 +422,7 @@ enum WebScript {
     post(true);
     dump('ВХІД +0мс', el); setTimeout(function(){ dump('ВХІД +0,4с', el); }, 400);
     settle(el);
-    try { var vb = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (vb) vb.dispatchEvent(new Event('webkitbeginfullscreen')); } catch(e){}
+    try { if (!isYT) { var vb = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (vb) vb.dispatchEvent(new Event('webkitbeginfullscreen')); } } catch(e){}
     if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
     return Promise.resolve();
   }
@@ -435,34 +436,16 @@ enum WebScript {
     reqEl = null;
     var sn = snap; snap = [];
     function back(){ sn.forEach(function(a){ try { if (a[1]===null) a[0].removeAttribute('style'); else a[0].setAttribute('style', a[1]); } catch(e){} }); window.dispatchEvent(new Event('resize')); }
-    back(); setTimeout(back,150); setTimeout(function(){ window.dispatchEvent(new Event('resize')); },600);
+    // YouTube сам виставляє inline-стилі відео; повертати знімок «до входу» не можна (застарілі розміри). Для нього лише resize.
+    if (isYT) { window.dispatchEvent(new Event('resize')); setTimeout(function(){ window.dispatchEvent(new Event('resize')); },600); }
+    else { back(); setTimeout(back,150); setTimeout(function(){ window.dispatchEvent(new Event('resize')); },600); }
     if (restore !== false) restoreScroll(); else scr = null;
     ['--mx-l','--mx-t','--mx-w','--mx-h'].forEach(function(k){ document.documentElement.style.removeProperty(k); });
     clearInterval(pl);
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     post(false);
-    try { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } catch(e){}
+    try { if (!isYT) { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } } catch(e){}
     [0,300,1000,3000].forEach(function(t){ setTimeout(function(){ dump('ВИХІД +' + t + 'мс', el); }, t); });
-    // Лише YouTube: після виходу шар відео інколи не показується (кадри декодуються, але «пропускаються»), а перезавантаження сторінки це лікує.
-    // Якщо за 0,7 с пропущено ≥3 кадри — перезавантажуємо сторінку з того ж місця відео (&t=). Якщо картинка нормальна, нічого не робимо.
-    try { if (notify && window.parent === window && /(^|\.)youtube\.com$/.test(location.hostname)) {
-      setTimeout(function(){
-        try {
-          var v = document.querySelector('video.html5-main-video'); if (!v || v.ended || !v.getVideoPlaybackQuality) return;
-          var a = v.getVideoPlaybackQuality().droppedVideoFrames, t = v.currentTime;
-          setTimeout(function(){
-            try {
-              var b = v.getVideoPlaybackQuality().droppedVideoFrames;
-              if (b - a >= 3 && !v.paused) {
-                var u = new URL(location.href); u.searchParams.set('t', Math.max(0, Math.floor(v.currentTime || t)) + 's');
-                try { window.webkit.messageHandlers.mxdbg.postMessage('YouTube: пропущено кадрів ' + (b-a) + ' за 0,7 с після виходу, перезавантаження з ' + u.searchParams.get('t')); } catch(e){}
-                location.replace(u.toString());
-              }
-            } catch(e){}
-          }, 700);
-        } catch(e){}
-      }, 1500);
-    } } catch(e){}
     if (notify) settle(el);
     if (notify) { try { window.webkit.messageHandlers.mxdbg.postMessage('ВИХІД '+location.host+'\nвикликів: '+calls.join('; ')); } catch(e){} }
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
