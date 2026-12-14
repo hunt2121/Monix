@@ -7,6 +7,7 @@ struct SettingsScreen: View {
     @EnvironmentObject var s: SettingsStore
     @ObservedObject private var ab = AdBlockProgress.shared
     @State private var copied = false
+    @AppStorage("showDiagnostics") private var showDiagnostics = false
 
     var body: some View {
         NavigationStack {
@@ -55,6 +56,8 @@ struct SettingsScreen: View {
                     Text("Нові правила починають діяти після перезапуску застосунку.")
                 }
                 Section("Діагностика повного екрана") {
+                    Toggle("Показувати діагностику", isOn: $showDiagnostics)
+                    if showDiagnostics {
                     Button {
                         UIPasteboard.general.string = model.fsReport
                         copied = true
@@ -63,10 +66,13 @@ struct SettingsScreen: View {
                         HStack { Text("Копіювати діагностику"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
                     }
                     Button("Очистити звіт про відео") { model.clearVideoDump() }
+                    }
                 }
-                Section {
-                    Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                if showDiagnostics {
+                    Section {
+                        Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
                 }
                 Section("Фонове відтворення") {
                     Toggle(isOn: $s.backgroundPlayback) { tileLabel("Блокування екрана не зупиняє відео", .play) }
