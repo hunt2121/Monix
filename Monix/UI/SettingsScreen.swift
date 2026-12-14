@@ -46,7 +46,7 @@ struct SettingsScreen: View {
                 }
             }
             .navigationTitle("Налаштування")
-            .navigationBarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { confirmButton }
             }
