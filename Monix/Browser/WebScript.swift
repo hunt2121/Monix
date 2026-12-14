@@ -250,7 +250,9 @@ enum WebScript {
     static let fullscreen = #"""
 (function(){
   if (window.__mxfs) return; window.__mxfs = true;
-  var isYT = /(^|\.)youtube\.com$/.test(location.hostname);
+  // «М'який» вихід (без повернення знімка inline-стилів і без штучних webkit*fullscreen) спершу був лише для YouTube, де він прибрав біле поле;
+  // тепер для всіх сайтів (animevost: після виходу чорне поле при живому відео й мініатюрі, ті самі ознаки). Назву лишено.
+  var isYT = true;
   var cur = null, anc = [], timer = 0, st = null, mo = null, dbgEl = null, dbgTimer = 0, lastRecv = '', samples = [], t0 = 0, reqEl = null, scr = null, calls = [], enterAt = 0, snap = [];
   // Позначаємо елементи власними data-атрибутами: плеєри (YouTube) часто перезаписують class/style, а чужі атрибути не чіпають.
   function css(){
