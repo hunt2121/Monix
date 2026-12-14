@@ -275,6 +275,8 @@ struct CursorView: View {
         .frame(width: 13, height: 20, alignment: .topLeading)
         .scaleEffect(k, anchor: .topLeading)
         .offset(x: cursor.pos.x, y: cursor.pos.y)
+        .opacity(cursor.visible ? 1 : 0)
+        .animation(.easeOut(duration: 0.3), value: cursor.visible)
         .allowsHitTesting(false)
     }
 }

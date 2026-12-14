@@ -48,11 +48,13 @@ final class MonitorController: ObservableObject {
     }
 
     func click(at p: CGPoint, button: Int = 0) {
+        model?.cursor.wake()
         if button == 0, let (_, r) = hit(at: p) { r.action(); return }
         if let l = local(p) { js("__monix.click(\(Int(l.x)),\(Int(l.y)),\(button))") }
     }
 
     func mouseDown(at p: CGPoint) {
+        model?.cursor.wake()
         if hit(at: p) != nil { return }
         if let l = local(p) { js("__monix.mousedown(\(Int(l.x)),\(Int(l.y)))") }
     }
@@ -61,6 +63,7 @@ final class MonitorController: ObservableObject {
     }
 
     func scroll(at p: CGPoint, dx: CGFloat, dy: CGFloat) {
+        model?.cursor.wake()
         guard let m = model, let l = local(p) else { return }
         let s = CGFloat(0.8 + m.settings.scrollSpeed * 3.2) * (m.settings.reverseScroll ? -1 : 1)
         js("__monix.scroll(\(Int(l.x)),\(Int(l.y)),\(Double(-dx * s)),\(Double(-dy * s)))")
