@@ -34,6 +34,9 @@ struct RootView: View {
             case .settings: SettingsScreen()
             }
         }
+        // Після повернення з фону система інколи лишає «порожню» клавіатуру: розкладка стискалась до верхньої половини.
+        // Рахуємо клавіатуру в розкладці лише коли екранна клавіатура справді ввімкнена.
+        .ignoresSafeArea(model.keyboardOn ? [] : .keyboard, edges: .bottom)
         .animation(.easeInOut(duration: 0.2), value: model.route)
         .animation(.easeInOut(duration: 0.2), value: model.keyboardOn)
     }
