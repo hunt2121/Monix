@@ -87,6 +87,8 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     /// Після виходу з повного екрана відео в DOM ціле, але не малюється (діагностика 14.12, YouTube і animevost). Перемальовуємо вебвʼю й перезапускаємо відео.
     func revive() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.dumpLayers("через 1 с після виходу") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.webView.evaluateJavaScript("window.__monixReparent && window.__monixReparent()", completionHandler: nil) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.dumpLayers("через 2,5 с (після перевставлення відео)") }
         for d in [0.15, 0.7] {
             DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in
                 guard let w = self?.webView else { return }

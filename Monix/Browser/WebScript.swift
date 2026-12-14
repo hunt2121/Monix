@@ -382,6 +382,17 @@ enum WebScript {
       window.dispatchEvent(new Event('resize'));
     } catch(e){}
   }
+  // Лише YouTube: перевставлення елемента відео в той самий батьківський вузол (примусово новий шар; відео не зупиняється).
+  function reparentYT(){
+    try {
+      if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
+      var v = document.querySelector('video.html5-main-video'); if (!v || !v.parentNode) return;
+      var p = v.parentNode, n = v.nextSibling, was = !v.paused;
+      p.insertBefore(v, n);
+      if (was && v.paused) v.play();
+    } catch(e){}
+  }
+  window.__monixReparent = reparentYT;
   var _rv = revive;
   revive = function(){ _rv(); layerNudge(); };
   window.__monixRevive = revive;
