@@ -21,7 +21,11 @@ struct ControlScreen: View {
 
     private var header: some View {
         HStack {
-            Text("Monix").font(.system(size: 34, weight: .bold))
+            Text(verbatim: "MONIX").font(.system(size: 34, weight: .bold))
+                .foregroundStyle(LinearGradient(colors: [
+                    Color(red: 1.0, green: 0.878, blue: 0.4), Color(red: 1.0, green: 0.541, blue: 0.122),
+                    Color(red: 1.0, green: 0.239, blue: 0.353), Color(red: 0.761, green: 0.302, blue: 1.0),
+                    Color(red: 0.482, green: 0.361, blue: 1.0)], startPoint: .leading, endPoint: .trailing))
             Spacer()
             StatusButton(connected: model.externalConnected)
         }

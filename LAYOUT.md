@@ -47,7 +47,7 @@
 [var body] Spacer().frame(height: Theme.gap)
 [var body] .padding(.horizontal, m)
 [var body] .background(KeyCapture(active: model.route == .control).frame(width: 0, height: 0))
-[var body] Text("Monix").font(.system(size: 34, weight: .bold))
+[var body] Text(verbatim: "MONIX").font(.system(size: 34, weight: .bold))
 [var body] Spacer()
 [var body] VStack(spacing: 0) {
 [var body] .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
