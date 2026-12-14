@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="m" gradientUnits="userSpaceOnUse" x1="176.00" y1="0" x2="848.00" y2="0"><stop offset="0" stop-color="#FFE066"/><stop offset="0.25" stop-color="#FF8A1F"/><stop offset="0.5" stop-color="#FF3D5A"/><stop offset="0.75" stop-color="#C24DFF"/><stop offset="1" stop-color="#7B5CFF"/></linearGradient></defs>
-<rect x="204.00" y="253.00" width="616.00" height="420.00" rx="100.80" fill="none" stroke="url(#m)" stroke-width="84.00"/>
-<path d="M386.00,771.00 L638.00,771.00" stroke="url(#m)" stroke-width="84.00" stroke-linecap="round" fill="none"/></svg>
+<rect x="204.00" y="232.00" width="616.00" height="420.00" rx="100.80" fill="none" stroke="url(#m)" stroke-width="84.00"/>
+<path d="M386.00,792.00 L638.00,792.00" stroke="url(#m)" stroke-width="84.00" stroke-linecap="round" fill="none"/></svg>
