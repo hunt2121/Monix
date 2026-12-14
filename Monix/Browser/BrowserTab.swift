@@ -88,7 +88,9 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     func load(_ u: URL) { webView.load(URLRequest(url: u)) }
     /// Лише діагностика: після виходу з повного екрана записуємо дерево шарів. Жодних «підштовхувань» вебвʼю (вони лише моргали й не допомагали).
     func revive() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.dumpLayers("через 0,2 с після виходу") }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.dumpLayers("через 1 с після виходу") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in self?.dumpLayers("через 4 с після виходу") }
     }
     /// Дерево шарів вебвʼю для діагностики білого поля після виходу з повного екрана.
     func dumpLayers(_ tag: String) {
@@ -101,6 +103,14 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
             l.sublayers?.forEach { walk($0, d + 1) }
         }
         walk(w.layer, 0)
+        lines.append("— UIView-дерево:")
+        func vw(_ v: UIView, _ d: Int) {
+            guard lines.count < 110, d < 6 else { return }
+            let f = v.frame
+            lines.append(String(repeating: "  ", count: d) + "\(type(of: v)) [\(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))]" + (v.isHidden ? " hidden" : "") + (v.alpha < 1 ? " a=\(v.alpha)" : "") + (v.clipsToBounds ? " clip" : ""))
+            v.subviews.forEach { vw($0, d + 1) }
+        }
+        vw(w, 0)
         AppModel.shared.noteVideoDump(lines.joined(separator: "\n"))
     }
     func exitFullscreen() {
