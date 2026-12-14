@@ -6,6 +6,7 @@ struct SettingsScreen: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
     @ObservedObject private var ab = AdBlockProgress.shared
+    @State private var copied = false
 
     var body: some View {
         NavigationStack {
@@ -56,6 +57,16 @@ struct SettingsScreen: View {
                 Section("Діагностика повного екрана") {
                     Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
                         .textSelection(.enabled)
+                }
+                Section {
+                    Button {
+                        UIPasteboard.general.string = model.fsReport
+                        copied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                    } label: {
+                        HStack { Text("Копіювати діагностику"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
+                    }
+                    Button("Очистити звіт про відео") { model.clearVideoDump() }
                 }
                 Section("Фонове відтворення") {
                     Toggle(isOn: $s.backgroundPlayback) { tileLabel("Блокування екрана не зупиняє відео", .play) }

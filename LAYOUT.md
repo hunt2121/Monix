@@ -126,6 +126,7 @@
 [var body] VStack(alignment: .leading, spacing: 8) {
 [var body] HStack { Text("Компіляція правил"); Spacer(); Text(compileText).foregroundStyle(.secondary) }
 [var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+[var body] HStack { Text("Копіювати діагностику"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
 [var body] .toolbarTitleDisplayMode(.inlineLarge)
 [func tileLabel] let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
 [func tileLabel] .frame(width: 30, height: 30)
