@@ -111,6 +111,7 @@ struct SettingsScreen: View {
     }
 
     /// Плитка: колір, значок, масштаб значка (найбільший розмір ≈ 16 pt) і зсув для оптичного центрування.
+    /// Зсув = цільовий зсув з мокапа мінус центр габариту значка × масштаб (значок малюється від нуля, не від центру габариту).
     private enum Tile {
         case search, home, resolution, current, play
 
@@ -126,15 +127,15 @@ struct SettingsScreen: View {
             switch self {
             case .search: return 0.89
             case .home, .resolution, .current: return 0.75
-            case .play: return 0.9
+            case .play: return 0.897
             }
         }
         var shift: CGSize {
             switch self {
-            case .search: return CGSize(width: 0.2, height: 0.2)
-            case .home: return CGSize(width: 0, height: -0.85)
-            case .resolution, .current: return .zero
-            case .play: return CGSize(width: 1.0, height: 0.3)
+            case .search: return CGSize(width: -0.02, height: -0.01)
+            case .home: return CGSize(width: 0, height: -1.04)
+            case .resolution, .current: return CGSize(width: 0, height: -0.56)
+            case .play: return CGSize(width: -0.8, height: 0.3)
             }
         }
         var colors: [Color] {
