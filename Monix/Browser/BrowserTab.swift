@@ -18,20 +18,14 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     /// Фіксований розмір екрана (роздільність монітора), який бачать сайти.
     var screenSize = CGSize(width: 1920, height: 1080)
 
-    /// Рідний повний екран WebKit замість імітації (WebScript.fullscreen). Спробували 14.12 (збірка 37): відхилено автором (немає курсора поверх нього, не редагується). Тому false.
-    static let nativeFullscreen = false
-    /// ТЕСТ (діагностика білого поля): під час повного екрана панелі застосунку не ховаються, розмір вебвʼю не змінюється.
-    static let hidePanelsInFullscreen = false
-
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
         c.addUserScript(WKUserScript(source: WebScript.screenSetup(screen), injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        c.addUserScript(WKUserScript(source: WebScript.videoProbe, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: AdBlock.scriptlets, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: AdBlock.youtube, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        if !nativeFullscreen { c.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false)) }
+        c.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     }
 
     /// Нова роздільність: оновити розмір екрана для сайтів (діє для поточної сторінки та наступних).
@@ -45,16 +39,12 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     lazy var webView: WKWebView = {
         let cfg = WKWebViewConfiguration()
         cfg.allowsInlineMediaPlayback = true
-        if Self.nativeFullscreen { cfg.preferences.isElementFullscreenEnabled = true }
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = true
         cfg.defaultWebpagePreferences.preferredContentMode = .desktop
         Self.install(on: cfg.userContentController, screen: screenSize)
         AdBlock.attach(to: cfg.userContentController)
-        cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on); if !on { self?.revive() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self?.dumpLayers("на вході, через 0,6 с") } } }, name: "mxfs")
-        cfg.userContentController.add(ReportHandler { AppModel.shared.fsReport = $0 }, name: "mxdbg")
-        cfg.userContentController.add(ReportHandler { AppModel.shared.noteVideo($0) }, name: "mxvid")
-        cfg.userContentController.add(ReportHandler { AppModel.shared.noteVideoDump($0) }, name: "mxvdiag")
+        cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
         cfg.userContentController.add(FocusHandler { AppModel.shared.fieldFocus($0) }, name: "mxfocus")
         let w = WKWebView(frame: CGRect(origin: .zero, size: initialSize), configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
@@ -86,35 +76,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     var displayTitle: String { title.isEmpty ? (host.isEmpty ? "Початкова сторінка" : host) : title }
 
     func load(_ u: URL) { webView.load(URLRequest(url: u)) }
-    /// Лише діагностика: після виходу з повного екрана записуємо дерево шарів. Жодних «підштовхувань» вебвʼю (вони лише моргали й не допомагали).
-    func revive() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.dumpLayers("через 0,2 с після виходу") }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.dumpLayers("через 1 с після виходу") }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in self?.dumpLayers("через 4 с після виходу") }
-    }
-    /// Дерево шарів вебвʼю для діагностики білого поля після виходу з повного екрана.
-    func dumpLayers(_ tag: String) {
-        let w = webView
-        var lines: [String] = ["ШАРИ \(tag): вебвʼю \(Int(w.frame.width))x\(Int(w.frame.height)) hidden=\(w.isHidden) alpha=\(w.alpha) вікно=\(w.window != nil)"]
-        func walk(_ l: CALayer, _ d: Int) {
-            guard lines.count < 60, d < 9 else { return }
-            let f = l.frame
-            lines.append(String(repeating: "  ", count: d) + "\(type(of: l)) [\(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))]" + (l.isHidden ? " hidden" : "") + (l.opacity < 1 ? " op=\(l.opacity)" : "") + (l.contents != nil ? " contents" : "") + (l.masksToBounds ? " clip" : ""))
-            l.sublayers?.forEach { walk($0, d + 1) }
-        }
-        walk(w.layer, 0)
-        lines.append("— UIView-дерево:")
-        func vw(_ v: UIView, _ d: Int) {
-            guard lines.count < 110, d < 6 else { return }
-            let f = v.frame
-            lines.append(String(repeating: "  ", count: d) + "\(type(of: v)) [\(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))]" + (v.isHidden ? " hidden" : "") + (v.alpha < 1 ? " a=\(v.alpha)" : "") + (v.clipsToBounds ? " clip" : ""))
-            v.subviews.forEach { vw($0, d + 1) }
-        }
-        vw(w, 0)
-        AppModel.shared.noteVideoDump(lines.joined(separator: "\n"))
-    }
     func exitFullscreen() {
-        if Self.nativeFullscreen { webView.closeAllMediaPresentations(completionHandler: {}) }
         webView.evaluateJavaScript("window.__monixFsExit && window.__monixFsExit()", completionHandler: nil)
     }
     func goBack() { if canGoBack { webView.goBack() } else if url != nil { webView.stopLoading(); url = nil; title = "" } }
@@ -144,14 +106,6 @@ final class FullscreenHandler: NSObject, WKScriptMessageHandler {
     init(_ f: @escaping (Bool) -> Void) { self.f = f }
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         DispatchQueue.main.async { self.f((m.body as? Bool) ?? false) }
-    }
-}
-
-final class ReportHandler: NSObject, WKScriptMessageHandler {
-    let f: (String) -> Void
-    init(_ f: @escaping (String) -> Void) { self.f = f }
-    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
-        if let t = m.body as? String { DispatchQueue.main.async { self.f(t) } }
     }
 }
 

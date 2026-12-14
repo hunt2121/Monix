@@ -59,9 +59,9 @@ struct MonitorView: View {
         ZStack(alignment: .topLeading) {
             Color.white
             VStack(spacing: 0) {
-                if !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { MonitorToolbar(tab: tab); MonitorTabStrip() }
+                if !browser.fullscreen { MonitorToolbar(tab: tab); MonitorTabStrip() }
                 HStack(spacing: 0) {
-                    if browser.leftSidebar, !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { LeftSidebar() }
+                    if browser.leftSidebar, !browser.fullscreen { LeftSidebar() }
                     ZStack {
                         if tab.isStart { StartPage() } else { WebHost(tab: tab).id(tab.id) }
                     }
