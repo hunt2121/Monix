@@ -1,0 +1,16 @@
+{
+  "fill": {
+    "linear-gradient": ["srgb:0.06275,0.09020,0.20392,1.00000", "srgb:0.16863,0.10588,0.43137,1.00000"],
+    "orientation": {"start": {"x": 0, "y": 0}, "stop": {"x": 1, "y": 1}}
+  },
+  "groups": [
+    {
+      "layers": [
+        {"image-name": "monitor.svg", "name": "monitor", "glass": true}
+      ],
+      "shadow": {"kind": "neutral", "opacity": 0.5},
+      "translucency": {"enabled": true, "value": 0.4}
+    }
+  ],
+  "supported-platforms": {"squares": "shared"}
+}
