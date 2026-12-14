@@ -24,6 +24,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
         c.addUserScript(WKUserScript(source: WebScript.screenSetup(screen), injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        c.addUserScript(WKUserScript(source: WebScript.videoProbe, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: AdBlock.scriptlets, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -50,6 +51,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         AdBlock.attach(to: cfg.userContentController)
         cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
         cfg.userContentController.add(ReportHandler { AppModel.shared.fsReport = $0 }, name: "mxdbg")
+        cfg.userContentController.add(ReportHandler { AppModel.shared.noteVideo($0) }, name: "mxvid")
         cfg.userContentController.add(FocusHandler { AppModel.shared.fieldFocus($0) }, name: "mxfocus")
         let w = WKWebView(frame: CGRect(origin: .zero, size: initialSize), configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"

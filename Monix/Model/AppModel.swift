@@ -14,6 +14,12 @@ final class AppModel: ObservableObject {
     var hardwareKeyboard = false
     private(set) var focusSignals = 0
     private(set) var lastFocusSignal = "—"
+    /// Останні джерела відео зі сторінок (діагностика): пряме посилання чи blob.
+    private var videoLog: [String] = []
+    func noteVideo(_ t: String) {
+        videoLog.append(t); if videoLog.count > 5 { videoLog.removeFirst() }
+        objectWillChange.send()
+    }
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
@@ -21,7 +27,7 @@ final class AppModel: ObservableObject {
     @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
     /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.
     var fsReport: String {
-        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + fsRaw }
+        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + (videoLog.isEmpty ? "Відео: ще не було" : "Відео:\n" + videoLog.joined(separator: "\n")) + "\n" + fsRaw }
         set { fsRaw = newValue }
     }
 

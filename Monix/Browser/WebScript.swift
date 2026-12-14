@@ -473,4 +473,31 @@ enum WebScript {
   window.addEventListener('popstate', function(){ if (cur) leave(); });
 })();
 """#
+
+    /// Діагностика джерел відео (14.12): що саме віддає сайт у <video>: пряме посилання (mp4/m3u8) чи blob (MSE). Адреси без параметрів, лише тип і хост.
+    static let videoProbe = #"""
+(function(){
+  if (window.__mxvp) return; window.__mxvp = true;
+  var seen = {}, net = [];
+  function kind(u){
+    if (!u) return 'порожньо';
+    if (u.indexOf('blob:')===0) return 'blob (MSE, потік збирає сторінка)';
+    if (u.indexOf('data:')===0) return 'data';
+    try { var a = new URL(u, location.href); var m = a.pathname.match(/\.(m3u8|mpd|mp4|webm|m4v|mov|ts)(?=$|\/)/i); return (m ? m[1].toLowerCase() : 'без розширення') + ' @' + a.host; } catch(e){ return 'невідомо'; }
+  }
+  function note(u){ try { if (/\.(m3u8|mpd|mp4|webm)(\?|$|\/)/i.test(u) && net.length < 4) net.push(kind(u)); } catch(e){} }
+  try { var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function(m,u){ try { note(String(u)); } catch(e){} return xo.apply(this, arguments); }; } catch(e){}
+  try { var fo = window.fetch; window.fetch = function(i){ try { note(typeof i==='string' ? i : (i && i.url)); } catch(e){} return fo.apply(this, arguments); }; } catch(e){}
+  function report(v){
+    try {
+      var id = (v.currentSrc||'') + '|' + (v.src||'');
+      if (seen[id] || !(v.currentSrc || v.src)) return; seen[id] = 1;
+      var srcs = v.querySelectorAll('source').length;
+      var msg = location.host + (window.parent!==window?' [iframe]':'') + ': video=' + kind(v.currentSrc||v.src) + (srcs?(', source×'+srcs):'') + (net.length?(', запити: '+net.join('; ')):'') + ', ' + Math.round(v.videoWidth)+'x'+Math.round(v.videoHeight);
+      window.webkit.messageHandlers.mxvid.postMessage(msg);
+    } catch(e){}
+  }
+  ['loadedmetadata','playing'].forEach(function(n){ document.addEventListener(n, function(e){ if (e.target && e.target.tagName==='VIDEO') report(e.target); }, true); });
+})();
+"""#
 }
