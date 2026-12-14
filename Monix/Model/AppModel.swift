@@ -10,13 +10,18 @@ final class AppModel: ObservableObject {
 
     @Published var route: Route = .control
     @Published var keyboardOn = false
-    /// Фізична клавіатура: ставимо лише за сповіщенням про підключення або натисканням її клавіші (GCKeyboard.coalesced на старті не вважаємо: міг хибно бути не nil).
+    /// Фізична клавіатура: перевірка на старті (GCKeyboard.coalesced), далі сповіщення про підключення/відключення й натискання її клавіші.
     var hardwareKeyboard = false
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
     /// Звіт останнього повного екрана (розміри елемента й вікна) для налагодження.
-    @Published var fsReport = "Ще не було: розгорніть відео на весь екран"
+    @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
+    /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.
+    var fsReport: String {
+        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні")\n" + fsRaw }
+        set { fsRaw = newValue }
+    }
 
     let settings = SettingsStore()
     let favorites = FavoritesStore()
@@ -33,6 +38,7 @@ final class AppModel: ObservableObject {
     func start() {
         monitor.model = self
         hardware.start(self)
+        hardwareKeyboard = GCKeyboard.coalesced != nil
         let nc = NotificationCenter.default
         nc.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { [weak self] _ in self?.hardwareKeyboard = true }
         nc.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { [weak self] _ in self?.hardwareKeyboard = false }
