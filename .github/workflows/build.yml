@@ -21,7 +21,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project Monix.xcodeproj -scheme Monix -configuration Release -sdk iphoneos \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 120
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | tail -n 120; grep -n -i -E "actool|icon" build.log | cut -c1-300 | head -40
           test -x build/Build/Products/Release-iphoneos/Monix.app/Monix
       - name: Package IPA
         run: |
