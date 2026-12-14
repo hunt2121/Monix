@@ -364,38 +364,6 @@ enum WebScript {
       window.webkit.messageHandlers.mxvdiag.postMessage(o.join('\n'));
     } catch(e){ try { window.webkit.messageHandlers.mxvdiag.postMessage(tag + ' помилка знімка: ' + e); } catch(e2){} }
   }
-  // Після виходу відео ціле й відтворюється, але його шар WebKit не перемальовано: перезапускаємо відтворення (пауза/плей) у цьому фреймі й у вкладених.
-  function revive(){
-    try { document.querySelectorAll('video').forEach(function(v){ if (!v.paused && !v.ended) { v.pause(); var p = v.play(); if (p && p.catch) p.catch(function(){}); } }); } catch(e){}
-    try { document.querySelectorAll('iframe').forEach(function(f){ try { f.contentWindow.postMessage({__mxfs:1,op:'revive'},'*'); } catch(e){} }); } catch(e){}
-  }
-  // Новий шар композитора для відео: translateZ(0) на кадр, потім знімаємо; прокрутка на 1 px і назад.
-  function layerNudge(){
-    try {
-      var vs = document.querySelectorAll('video');
-      vs.forEach(function(v){ v.style.setProperty('transform','translateZ(0)','important'); v.style.setProperty('will-change','transform','important'); });
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){
-        vs.forEach(function(v){ v.style.removeProperty('transform'); v.style.removeProperty('will-change'); });
-      }); });
-      var x = window.scrollX, y = window.scrollY;
-      window.scrollTo(x, y + 1); window.scrollTo(x, y);
-      window.dispatchEvent(new Event('resize'));
-    } catch(e){}
-  }
-  // Лише YouTube: перевставлення елемента відео в той самий батьківський вузол (примусово новий шар; відео не зупиняється).
-  function reparentYT(){
-    try {
-      if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
-      var v = document.querySelector('video.html5-main-video'); if (!v || !v.parentNode) return;
-      var p = v.parentNode, n = v.nextSibling, was = !v.paused;
-      p.insertBefore(v, n);
-      if (was && v.paused) v.play();
-    } catch(e){}
-  }
-  window.__monixReparent = reparentYT;
-  var _rv = revive;
-  revive = function(){ _rv(); layerNudge(); };
-  window.__monixRevive = revive;
   function settle(el){
     clearTimeout(timer);
     window.dispatchEvent(new Event('resize'));
@@ -467,13 +435,6 @@ enum WebScript {
     post(false);
     try { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } catch(e){}
     [0,300,1000,3000].forEach(function(t){ setTimeout(function(){ dump('ВИХІД +' + t + 'мс', el); }, t); });
-    // Лише YouTube: після виходу область відео лишається білою (шар не перемальовано). Ховаємо плеєр на один кадр і повертаємо (visibility),
-    // щоб між двома станами відбулось справжнє перемальовування. На інших сайтах нічого не робимо (там це лише шкодило).
-    try { if (/(^|\.)youtube\.com$/.test(location.hostname) && el.tagName !== 'IFRAME') {
-      [50,400,1200].forEach(function(t){ setTimeout(function(){
-        try { var v0 = el.style.visibility; el.style.visibility = 'hidden'; requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.style.visibility = v0; window.dispatchEvent(new Event('resize')); }); }); } catch(e){}
-      }, t); });
-    } } catch(e){}
     if (notify) settle(el);
     if (notify) { try { window.webkit.messageHandlers.mxdbg.postMessage('ВИХІД '+location.host+'\nвикликів: '+calls.join('; ')); } catch(e){} }
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
@@ -486,7 +447,6 @@ enum WebScript {
       if (fr) enter.call(fr);
     } else if (d.op==='leave') { if (cur && cur.tagName==='IFRAME') unwind(true); }
     else if (d.op==='exit') { if (cur && e.source===window.parent) unwind(true); }
-    else if (d.op==='revive') { revive(); }
   });
   function leave(){ calls.push((Date.now()-t0)+'мс exitFullscreen'+(cur?'':' (вже не на весь екран)')); unwind(true); return Promise.resolve(); }
   function def(o, n, g){ try { Object.defineProperty(o, n, {get:g, configurable:true}); } catch(e){} }

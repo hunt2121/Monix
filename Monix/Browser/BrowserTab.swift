@@ -84,30 +84,9 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     var displayTitle: String { title.isEmpty ? (host.isEmpty ? "Початкова сторінка" : host) : title }
 
     func load(_ u: URL) { webView.load(URLRequest(url: u)) }
-    /// Після виходу з повного екрана відео в DOM ціле, але не малюється (діагностика 14.12, YouTube і animevost). Перемальовуємо вебвʼю й перезапускаємо відео.
+    /// Лише діагностика: після виходу з повного екрана записуємо дерево шарів. Жодних «підштовхувань» вебвʼю (вони лише моргали й не допомагали).
     func revive() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.dumpLayers("через 1 с після виходу") }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.webView.evaluateJavaScript("window.__monixReparent && window.__monixReparent()", completionHandler: nil) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.dumpLayers("через 2,5 с (після перевставлення відео)") }
-        for d in [0.15, 0.7] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in
-                guard let w = self?.webView else { return }
-                w.isHidden = true
-                DispatchQueue.main.async { w.isHidden = false; w.setNeedsLayout(); w.layoutIfNeeded() }
-                // Сильніше: зсув розміру вебвʼю на 1 pt і назад, зсув прокрутки, перемальовування всіх шарів.
-                let f = w.frame
-                w.frame = CGRect(x: f.minX, y: f.minY, width: f.width, height: max(1, f.height - 1))
-                w.layoutIfNeeded()
-                w.frame = f
-                w.layoutIfNeeded()
-                let o = w.scrollView.contentOffset
-                w.scrollView.setContentOffset(CGPoint(x: o.x, y: o.y + 1), animated: false)
-                w.scrollView.setContentOffset(o, animated: false)
-                func redraw(_ l: CALayer) { l.setNeedsDisplay(); l.setNeedsLayout(); l.sublayers?.forEach(redraw) }
-                redraw(w.layer)
-                w.evaluateJavaScript("window.__monixRevive && window.__monixRevive()", completionHandler: nil)
-            }
-        }
     }
     /// Дерево шарів вебвʼю для діагностики білого поля після виходу з повного екрана.
     private func dumpLayers(_ tag: String) {
