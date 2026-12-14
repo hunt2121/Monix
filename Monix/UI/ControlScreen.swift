@@ -77,7 +77,7 @@ struct TrackpadCard: View {
     }
 }
 
-/// Дві окремі кнопки: чорне Liquid Glass без обводки; радіус 22 концентричний із карткою (30) при відступі 8.
+/// Дві окремі кнопки: плоскі чорні, без обводки й без реакції на натискання; радіус 22 концентричний із карткою (30) при відступі 8.
 struct ClickRow: View {
     @EnvironmentObject var model: AppModel
     var height: CGFloat
@@ -97,8 +97,12 @@ struct ClickRow: View {
             Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 245 / 255))
                 .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .glass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .buttonStyle(NoPressStyle())
         .background(Color.black, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
+}
+
+/// Кнопка без жодної зміни вигляду при натисканні.
+struct NoPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }

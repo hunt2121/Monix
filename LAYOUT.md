@@ -68,8 +68,7 @@
 [var body] .frame(height: height + 16)
 [func button] Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 245 / 255))
 [func button] .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-[func button] .buttonStyle(.plain)
-[func button] .glass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+[func button] .buttonStyle(NoPressStyle())
 [func button] .background(Color.black, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 ```
 
