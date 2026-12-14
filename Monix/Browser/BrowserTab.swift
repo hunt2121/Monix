@@ -18,6 +18,9 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     /// Фіксований розмір екрана (роздільність монітора), який бачать сайти.
     var screenSize = CGSize(width: 1920, height: 1080)
 
+    /// Експеримент (14.12): рідний повний екран WebKit замість власної імітації (WebScript.fullscreen). false — повернути імітацію.
+    static let nativeFullscreen = true
+
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
         c.addUserScript(WKUserScript(source: WebScript.screenSetup(screen), injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -25,7 +28,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         c.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: AdBlock.scriptlets, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: AdBlock.youtube, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        c.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        if !nativeFullscreen { c.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false)) }
     }
 
     /// Нова роздільність: оновити розмір екрана для сайтів (діє для поточної сторінки та наступних).
@@ -39,6 +42,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     lazy var webView: WKWebView = {
         let cfg = WKWebViewConfiguration()
         cfg.allowsInlineMediaPlayback = true
+        if Self.nativeFullscreen { cfg.preferences.isElementFullscreenEnabled = true }
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = true
         cfg.defaultWebpagePreferences.preferredContentMode = .desktop
@@ -77,7 +81,10 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     var displayTitle: String { title.isEmpty ? (host.isEmpty ? "Початкова сторінка" : host) : title }
 
     func load(_ u: URL) { webView.load(URLRequest(url: u)) }
-    func exitFullscreen() { webView.evaluateJavaScript("window.__monixFsExit && window.__monixFsExit()", completionHandler: nil) }
+    func exitFullscreen() {
+        if Self.nativeFullscreen { webView.closeAllMediaPresentations(completionHandler: {}) }
+        webView.evaluateJavaScript("window.__monixFsExit && window.__monixFsExit()", completionHandler: nil)
+    }
     func goBack() { if canGoBack { webView.goBack() } else if url != nil { webView.stopLoading(); url = nil; title = "" } }
     func goForward() { if canGoForward { webView.goForward() } }
     func reload() { if url != nil { webView.reload() } }
