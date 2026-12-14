@@ -20,6 +20,14 @@ final class AppModel: ObservableObject {
         videoLog.append(t); if videoLog.count > 5 { videoLog.removeFirst() }
         objectWillChange.send()
     }
+    /// Докладні знімки стану відео (вхід/вихід з повного екрана), до ~16000 знаків; новіші в кінці.
+    private var videoDump = ""
+    func noteVideoDump(_ t: String) {
+        videoDump += (videoDump.isEmpty ? "" : "\n\n") + t
+        if videoDump.count > 16000 { videoDump = String(videoDump.suffix(16000)) }
+        objectWillChange.send()
+    }
+    func clearVideoDump() { videoDump = ""; objectWillChange.send() }
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
@@ -27,7 +35,7 @@ final class AppModel: ObservableObject {
     @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
     /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.
     var fsReport: String {
-        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + (videoLog.isEmpty ? "Відео: ще не було" : "Відео:\n" + videoLog.joined(separator: "\n")) + "\n" + fsRaw }
+        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + (videoLog.isEmpty ? "Відео: ще не було" : "Відео:\n" + videoLog.joined(separator: "\n")) + (videoDump.isEmpty ? "" : "\n\n" + videoDump) + "\n\n" + fsRaw }
         set { fsRaw = newValue }
     }
 

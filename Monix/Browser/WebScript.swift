@@ -343,6 +343,27 @@ enum WebScript {
       try { window.webkit.messageHandlers.mxdbg.postMessage((window.parent!==window?'[iframe] ':'')+location.host+'\n'+t); } catch(e){}
     } catch(e){}
   }
+  // Докладний знімок стану відео й плеєра для діагностики (14.12): що з відео до входу, після входу й після виходу.
+  function dump(tag, el){
+    try {
+      var v = el ? (el.tagName==='VIDEO' ? el : el.querySelector('video')) : document.querySelector('video');
+      function d(n){ if (!n || !n.tagName) return '—'; var c = getComputedStyle(n), r = n.getBoundingClientRect(); var cl = (n.className && n.className.baseVal===undefined ? String(n.className) : '').trim().split(/\s+/).slice(0,2).join('.');
+        return n.tagName + (n.id?'#'+n.id:'') + (cl?'.'+cl:'') + ' [' + Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height) + '] disp=' + c.display + ' vis=' + c.visibility + ' op=' + c.opacity + ' pos=' + c.position + ' z=' + c.zIndex + ' ov=' + c.overflow + ' tr=' + (c.transform==='none'?'-':c.transform.slice(0,24)) + ' bg=' + c.backgroundColor.replace(/\s/g,'') + (n.hasAttribute('data-mxfs')?' MXFS':'') + (n.hasAttribute('data-mxfs-a')?' MXA':'') + (n.hasAttribute('data-mxfs-p')?' MXP':''); }
+      var o = [tag + ' ' + location.host + (window.parent!==window?' [iframe]':'') + ' t=' + (Date.now()-t0) + 'мс'];
+      if (v) {
+        var q = {}; try { q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : {}; } catch(e){}
+        o.push('video: ' + d(v));
+        o.push('  paused=' + v.paused + ' ended=' + v.ended + ' ready=' + v.readyState + ' net=' + v.networkState + ' time=' + (v.currentTime||0).toFixed(1) + ' кадр=' + v.videoWidth + 'x' + v.videoHeight + ' connected=' + v.isConnected + ' кадрів ' + (q.totalVideoFrames===undefined?'?':q.totalVideoFrames) + '/пропущено ' + (q.droppedVideoFrames===undefined?'?':q.droppedVideoFrames) + ' fit=' + getComputedStyle(v).objectFit + ' src=' + ((v.currentSrc||'').indexOf('blob:')===0?'blob':((v.currentSrc||'').split('?')[0].split('.').pop().slice(0,5)||'—')));
+        var r = v.getBoundingClientRect(), top = null; try { top = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); } catch(e){}
+        o.push('  зверху в центрі відео: ' + d(top) + (top===v?' (це відео)':''));
+        var n = v.parentElement, k = 0; while (n && k < 8) { o.push('  ↑' + k + ' ' + d(n)); n = n.parentElement; k++; }
+      } else o.push('video: немає');
+      if (el && el !== v) o.push('плеєр: ' + d(el));
+      var vv = window.visualViewport;
+      o.push('вікно ' + innerWidth + 'x' + innerHeight + ' dpr ' + devicePixelRatio + (vv?(' vv ' + Math.round(vv.width)+'x'+Math.round(vv.height)+' s'+vv.scale.toFixed(2)+' off '+Math.round(vv.offsetLeft)+','+Math.round(vv.offsetTop)):'') + ' fsEl=' + (document.fullscreenElement?document.fullscreenElement.tagName:'немає') + ' html[mxfs-h]=' + document.documentElement.hasAttribute('data-mxfs-h'));
+      window.webkit.messageHandlers.mxvdiag.postMessage(o.join('\n'));
+    } catch(e){ try { window.webkit.messageHandlers.mxvdiag.postMessage(tag + ' помилка знімка: ' + e); } catch(e2){} }
+  }
   function settle(el){
     clearTimeout(timer);
     window.dispatchEvent(new Event('resize'));
@@ -390,6 +411,7 @@ enum WebScript {
     cur = el; reqEl = asked; anc = []; samples = []; t0 = Date.now();
     mark(); watch(); follow();
     post(true);
+    dump('ВХІД +0мс', el); setTimeout(function(){ dump('ВХІД +0,4с', el); }, 400);
     settle(el);
     try { var vb = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (vb) vb.dispatchEvent(new Event('webkitbeginfullscreen')); } catch(e){}
     if (window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'enter'},'*'); } catch(e){} }
@@ -412,6 +434,7 @@ enum WebScript {
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     post(false);
     try { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } catch(e){}
+    [0,300,1000,3000].forEach(function(t){ setTimeout(function(){ dump('ВИХІД +' + t + 'мс', el); }, t); });
     // Лише YouTube: після виходу область відео лишається білою (шар не перемальовано). Ховаємо плеєр на один кадр і повертаємо (visibility),
     // щоб між двома станами відбулось справжнє перемальовування. На інших сайтах нічого не робимо (там це лише шкодило).
     try { if (/(^|\.)youtube\.com$/.test(location.hostname) && el.tagName !== 'IFRAME') {
