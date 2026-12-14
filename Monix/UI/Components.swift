@@ -3,9 +3,10 @@ import SwiftUI
 struct StatusButton: View {
     var connected: Bool
     var body: some View {
-        ProminentCapsule(color: connected ? Theme.blue : Theme.red, height: 44) {
-            HStack(spacing: 6) {
-                MXIcon(kind: .display, color: .white, u: 0.68)
+        ProminentCapsule(color: connected ? Theme.blue : Theme.card, height: 44) {
+            HStack(spacing: 11.44) {
+                // Ширина значка = лише фарба (24·u), порожні поля всередині 40·u прибрано: блок по центру кнопки.
+                MXIcon(kind: .display, color: .white, u: 0.68).frame(width: 24 * 0.68)
                 Text(connected ? "Підключено" : "Відключено").font(.system(size: 17, weight: .semibold))
             }.foregroundStyle(.white)
         }

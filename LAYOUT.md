@@ -14,7 +14,8 @@
 Статус: 🔒
 
 ```
-[var body] HStack(spacing: 6) {
+[var body] HStack(spacing: 11.44) {
+[var body] MXIcon(kind: .display, color: .white, u: 0.68).frame(width: 24 * 0.68)
 [var body] Text(connected ? "Підключено" : "Відключено").font(.system(size: 17, weight: .semibold))
 [var body] HStack(spacing: Theme.gap) {
 [var body] HStack(spacing: 0) {
@@ -68,8 +69,8 @@
 [func button] Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 245 / 255))
 [func button] .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
 [func button] .buttonStyle(.plain)
+[func button] .glass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 [func button] .background(Color.black, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-[func button] .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
 ```
 
 ## Файл: Monix/UI/Icons.swift — Monix: значки (геометрія)
