@@ -1,37 +1,56 @@
 {
-  "fill" : {
-    "automatic-gradient" : "extended-srgb:0.11000,0.11000,0.12000,1.00000"
-  },
-  "groups" : [
+  "groups": [
     {
-      "layers" : [
+      "layers": [
         {
-          "glass" : true,
-          "image-name" : "monitor.svg",
-          "name" : "monitor",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
+          "glass": true,
+          "image-name": "monitor-light.svg",
+          "name": "monitor",
+          "position": {
+            "scale": 1,
+            "translation-in-points": [
               0,
               0
             ]
-          }
+          },
+          "image-name-specializations": [
+            {
+              "value": "monitor-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "monitor-dark.svg"
+            }
+          ]
         }
       ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
       }
     }
   ],
-  "supported-platforms" : {
-    "circles" : [
+  "supported-platforms": {
+    "circles": [
       "watchOS"
     ],
-    "squares" : "shared"
-  }
+    "squares": "shared"
+  },
+  "fill-specializations": [
+    {
+      "value": {
+        "automatic-gradient": "extended-srgb:0.96000,0.96000,0.98000,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "automatic-gradient": "extended-srgb:0.11000,0.11000,0.12000,1.00000"
+      }
+    }
+  ]
 }
