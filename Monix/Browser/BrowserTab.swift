@@ -18,8 +18,8 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     /// Фіксований розмір екрана (роздільність монітора), який бачать сайти.
     var screenSize = CGSize(width: 1920, height: 1080)
 
-    /// Експеримент (14.12): рідний повний екран WebKit замість власної імітації (WebScript.fullscreen). false — повернути імітацію.
-    static let nativeFullscreen = true
+    /// Рідний повний екран WebKit замість імітації (WebScript.fullscreen). Спробували 14.12 (збірка 37): відхилено автором (немає курсора поверх нього, не редагується). Тому false.
+    static let nativeFullscreen = false
 
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()

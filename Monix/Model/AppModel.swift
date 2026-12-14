@@ -12,6 +12,8 @@ final class AppModel: ObservableObject {
     @Published var keyboardOn = false
     /// Фізична клавіатура: перевірка на старті (GCKeyboard.coalesced), далі сповіщення про підключення/відключення й натискання її клавіші.
     var hardwareKeyboard = false
+    private(set) var focusSignals = 0
+    private(set) var lastFocusSignal = "—"
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
@@ -19,7 +21,7 @@ final class AppModel: ObservableObject {
     @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
     /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.
     var fsReport: String {
-        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні")\n" + fsRaw }
+        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + fsRaw }
         set { fsRaw = newValue }
     }
 
@@ -62,6 +64,7 @@ final class AppModel: ObservableObject {
     func toggleKeyboard() { autoKeyboard = false; keyboardOn.toggle() }
     /// Поле вводу в браузері отримало фокус: показати екранну клавіатуру якщо фізичної немає (див. hardwareKeyboard).
     func fieldFocus(_ on: Bool) {
+        focusSignals += 1; lastFocusSignal = on ? "так" : "ні"; objectWillChange.send()
         if on {
             guard !hardwareKeyboard, !keyboardOn else { return }
             keyboardOn = true; autoKeyboard = true
