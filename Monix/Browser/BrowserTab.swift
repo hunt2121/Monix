@@ -86,6 +86,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     func load(_ u: URL) { webView.load(URLRequest(url: u)) }
     /// Після виходу з повного екрана відео в DOM ціле, але не малюється (діагностика 14.12, YouTube і animevost). Перемальовуємо вебвʼю й перезапускаємо відео.
     func revive() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.dumpLayers("через 1 с після виходу") }
         for d in [0.15, 0.7] {
             DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in
                 guard let w = self?.webView else { return }
@@ -105,6 +106,19 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
                 w.evaluateJavaScript("window.__monixRevive && window.__monixRevive()", completionHandler: nil)
             }
         }
+    }
+    /// Дерево шарів вебвʼю для діагностики білого поля після виходу з повного екрана.
+    private func dumpLayers(_ tag: String) {
+        let w = webView
+        var lines: [String] = ["ШАРИ \(tag): вебвʼю \(Int(w.frame.width))x\(Int(w.frame.height)) hidden=\(w.isHidden) alpha=\(w.alpha) вікно=\(w.window != nil)"]
+        func walk(_ l: CALayer, _ d: Int) {
+            guard lines.count < 60, d < 9 else { return }
+            let f = l.frame
+            lines.append(String(repeating: "  ", count: d) + "\(type(of: l)) [\(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))]" + (l.isHidden ? " hidden" : "") + (l.opacity < 1 ? " op=\(l.opacity)" : "") + (l.contents != nil ? " contents" : "") + (l.masksToBounds ? " clip" : ""))
+            l.sublayers?.forEach { walk($0, d + 1) }
+        }
+        walk(w.layer, 0)
+        AppModel.shared.noteVideoDump(lines.joined(separator: "\n"))
     }
     func exitFullscreen() {
         if Self.nativeFullscreen { webView.closeAllMediaPresentations(completionHandler: {}) }
