@@ -2,11 +2,12 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    static let bar = Color(red: 236 / 255, green: 236 / 255, blue: 238 / 255)
+    static let bar = Color(red: 248 / 255, green: 248 / 255, blue: 250 / 255)
     static let field = Color(red: 221 / 255, green: 221 / 255, blue: 224 / 255)
     static let ink = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
     static let grey = Color(red: 110 / 255, green: 110 / 255, blue: 118 / 255)
-    static let side = Color(red: 240 / 255, green: 240 / 255, blue: 243 / 255)
+    static let side = Color(red: 240 / 255, green: 240 / 255, blue: 243 / 255).opacity(0.96)
+    static let urlField = Color(red: 232 / 255, green: 232 / 255, blue: 236 / 255)
     static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
 }
 
@@ -59,7 +60,7 @@ struct MonitorView: View {
         ZStack(alignment: .topLeading) {
             Color.white
             VStack(spacing: 0) {
-                if !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { MonitorToolbar(tab: tab); MonitorTabStrip() }
+                if !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { MonitorToolbar(tab: tab); if browser.tabs.count > 1 { MonitorTabStrip() } }
                 HStack(spacing: 0) {
                     if browser.leftSidebar, !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { LeftSidebar() }
                     ZStack {
@@ -107,11 +108,17 @@ struct MonitorToolbar: View {
                     Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? MC.grey : MC.ink)
                 }
             }
-            .frame(width: focus ? 760 : 600, height: 32)
-            .background(MC.field, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.blue, lineWidth: focus ? 2 : 0))
+            .frame(width: focus ? 760 : 600, height: 36)
+            .background(alignment: .leading) {
+                ZStack(alignment: .leading) {
+                    MC.urlField
+                    if tab.isLoading && !focus { Theme.blue.opacity(0.16).frame(width: (focus ? 760 : 600) * CGFloat(max(tab.progress, 0.08))) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+            }
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.blue, lineWidth: focus ? 2 : 0))
             .overlay(alignment: .trailing) {
-                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.grey).padding(.trailing, 12) }
+                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.grey).padding(.trailing, 14) }
             }
             .hit("url", z: 1) { model.route = .search }
             HStack(spacing: 0) {
@@ -124,15 +131,15 @@ struct MonitorToolbar: View {
                     .hit("tabsbtn", z: 1) { browser.current.snapshot(size: .zero); model.route = .tabs }
             }
         }
-        .frame(height: 52)
+        .frame(height: 60)
         .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
     }
 
     private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, action: @escaping () -> Void) -> some View {
         Image(systemName: n).font(.system(size: 17, weight: .regular))
             .foregroundStyle(MC.grey.opacity(dim ? 0.4 : 1))
-            .frame(width: 30, height: 30)
-            .background(on ? MC.field : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .frame(width: 34, height: 34)
+            .background(on ? MC.urlField : .clear, in: Circle())
             .hit(id, z: 1, action: action)
     }
 }
@@ -140,13 +147,14 @@ struct MonitorToolbar: View {
 struct MonitorTabStrip: View {
     @EnvironmentObject var browser: BrowserStore
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 8) {
             ForEach(browser.tabs) { t in
                 TabStripItem(tab: t, active: t.id == browser.selectedID)
             }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 10).frame(height: 34)
-        .background(Color(red: 226 / 255, green: 226 / 255, blue: 229 / 255))
+        .padding(.horizontal, 16).frame(height: 44)
+        .background(MC.bar)
         .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
     }
 }
@@ -156,15 +164,17 @@ struct TabStripItem: View {
     @ObservedObject var tab: BrowserTab
     var active: Bool
     var body: some View {
-        ZStack {
-            if active { RoundedRectangle(cornerRadius: 7).fill(Color(red: 250 / 255, green: 250 / 255, blue: 252 / 255)).padding(.vertical, 4).padding(.horizontal, 2) }
-            Text(tab.displayTitle).font(.system(size: 13, weight: active ? .medium : .regular)).foregroundStyle(MC.ink).lineLimit(1).padding(.horizontal, 28)
-            if active {
-                HStack { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(MC.grey).padding(.leading, 12); Spacer() }
-                    .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
-            }
+        HStack(spacing: 8) {
+            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 18)
+            Text(tab.displayTitle).font(.system(size: 13.5, weight: .medium)).foregroundStyle(active ? MC.ink : MC.grey).lineLimit(1)
+            Spacer(minLength: 0)
+            Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(MC.grey)
+                .frame(width: 22, height: 22)
+                .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 12).frame(width: 260, height: 34)
+        .background(active ? Color.white : Color.white.opacity(0.35), in: Capsule())
+        .shadow(color: .black.opacity(active ? 0.12 : 0), radius: 4, y: 1)
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
     }
 }
@@ -176,15 +186,18 @@ struct LeftSidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Закладки").font(.system(size: 20, weight: .bold)).foregroundStyle(MC.ink).padding(.leading, 24).padding(.top, 20).padding(.bottom, 14)
             ForEach(favorites.items) { f in
-                Text(f.name).font(.system(size: 16, weight: .medium)).foregroundStyle(MC.ink)
-                    .padding(.leading, 22).frame(maxWidth: .infinity, alignment: .leading).frame(height: 40)
-                    .background(MC.field.opacity(0), in: RoundedRectangle(cornerRadius: 9))
-                    .padding(.horizontal, 18).padding(.bottom, 12)
+                HStack(spacing: 12) {
+                    SiteTile(host: f.name, size: 24)
+                    Text(f.name).font(.system(size: 15, weight: .medium)).foregroundStyle(MC.ink)
+                }
+                    .padding(.leading, 12).frame(maxWidth: .infinity, alignment: .leading).frame(height: 40)
+                    .background(MC.field.opacity(0), in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 14).padding(.bottom, 4)
                     .hit("bm-\(f.id)", z: 1) { if let u = URL(string: f.url) { browser.current.load(u) } }
             }
             Spacer()
         }
-        .frame(width: 320).frame(maxHeight: .infinity, alignment: .top).background(MC.side)
+        .frame(width: 300).frame(maxHeight: .infinity, alignment: .top).background(MC.side)
         .overlay(alignment: .trailing) { Rectangle().fill(MC.line).frame(width: 1) }
     }
 }
@@ -278,5 +291,20 @@ struct CursorView: View {
         .opacity(cursor.visible ? 1 : 0)
         .animation(.easeOut(duration: 0.1), value: cursor.visible)
         .allowsHitTesting(false)
+    }
+}
+
+
+/// Значок сайту: літера на кольоровій плитці (колір стабільний за назвою хоста).
+struct SiteTile: View {
+    let host: String
+    var size: CGFloat = 20
+    var body: some View {
+        let colors: [Color] = [.red, .orange, .blue, .green, .purple, .pink, .teal, .indigo]
+        let sum = host.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
+        Text(String(host.first.map { String($0) }?.uppercased() ?? "•"))
+            .font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(colors[sum % colors.count], in: RoundedRectangle(cornerRadius: size * 0.28))
     }
 }

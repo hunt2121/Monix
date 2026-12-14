@@ -7,6 +7,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     @Published var title = ""
     @Published var url: URL?
     @Published var isLoading = false
+    @Published var progress: Double = 0
     @Published var canGoBack = false
     @Published var canGoForward = false
     @Published var thumbnail: UIImage?
@@ -74,6 +75,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     private func bind(_ w: WKWebView) {
         w.publisher(for: \.url).receive(on: DispatchQueue.main).sink { [weak self] in self?.url = $0 }.store(in: &bag)
         w.publisher(for: \.title).receive(on: DispatchQueue.main).sink { [weak self] in self?.title = $0 ?? "" }.store(in: &bag)
+        w.publisher(for: \.estimatedProgress).receive(on: DispatchQueue.main).sink { [weak self] in self?.progress = $0 }.store(in: &bag)
         w.publisher(for: \.isLoading).receive(on: DispatchQueue.main).sink { [weak self] in self?.isLoading = $0 }.store(in: &bag)
         w.publisher(for: \.canGoBack).receive(on: DispatchQueue.main).sink { [weak self] in self?.canGoBack = $0 }.store(in: &bag)
         w.publisher(for: \.canGoForward).receive(on: DispatchQueue.main).sink { [weak self] in self?.canGoForward = $0 }.store(in: &bag)
