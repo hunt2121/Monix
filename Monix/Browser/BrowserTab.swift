@@ -49,7 +49,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         cfg.defaultWebpagePreferences.preferredContentMode = .desktop
         Self.install(on: cfg.userContentController, screen: screenSize)
         AdBlock.attach(to: cfg.userContentController)
-        cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on); if !on { self?.revive() } }, name: "mxfs")
+        cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on); if !on { self?.revive() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self?.dumpLayers("на вході, через 0,6 с") } } }, name: "mxfs")
         cfg.userContentController.add(ReportHandler { AppModel.shared.fsReport = $0 }, name: "mxdbg")
         cfg.userContentController.add(ReportHandler { AppModel.shared.noteVideo($0) }, name: "mxvid")
         cfg.userContentController.add(ReportHandler { AppModel.shared.noteVideoDump($0) }, name: "mxvdiag")
@@ -89,7 +89,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.dumpLayers("через 1 с після виходу") }
     }
     /// Дерево шарів вебвʼю для діагностики білого поля після виходу з повного екрана.
-    private func dumpLayers(_ tag: String) {
+    func dumpLayers(_ tag: String) {
         let w = webView
         var lines: [String] = ["ШАРИ \(tag): вебвʼю \(Int(w.frame.width))x\(Int(w.frame.height)) hidden=\(w.isHidden) alpha=\(w.alpha) вікно=\(w.window != nil)"]
         func walk(_ l: CALayer, _ d: Int) {
