@@ -14,7 +14,11 @@ targets:
   Monix:
     type: application
     platform: iOS
-    sources: [Monix]
+    sources:
+      - path: Monix
+        excludes: ["AppIconGlass.icon"]
+      - path: Monix/AppIconGlass.icon
+        buildPhase: resources
     info:
       path: Monix/Info.plist
       properties:
