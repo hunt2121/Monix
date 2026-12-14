@@ -31,6 +31,7 @@ enum AdBlock {
         ("easylist", "https://easylist.to/easylist/easylist.txt"),
         ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
     ]
+    private static let converterVersion = 2
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
@@ -95,7 +96,9 @@ enum AdBlock {
     static func update(force: Bool = false) {
         // Ключ залежить від кількості списків: після додавання нового списку (RU AdList) перевірка не чекає 6 годин.
         let key = "adblock.lastCheck.\(sources.count)"
-        if !force, UserDefaults.standard.integer(forKey: "adblock.rules") > 0, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
+        // Версія перетворювача: після зміни (ліміт правил) списки перебудовуються одразу, а не через 6 годин.
+        let verOK = UserDefaults.standard.integer(forKey: "adblock.ver") == converterVersion
+        if !force, verOK, UserDefaults.standard.integer(forKey: "adblock.rules") > 0, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
         let pg = AdBlockProgress.shared
         DispatchQueue.main.async { pg.updating = true; pg.listsTotal = sources.count; pg.listsLoaded = 0 }
         q.async {
@@ -129,7 +132,7 @@ enum AdBlock {
             setStatus("блокування: завантажено " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", "))
             if inputs.isEmpty { setStatus("блокування: немає жодного списку (завантажено: " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", ") + "); перевірте мережу"); DispatchQueue.main.async { pg.compile = .failed }; return }
             // Якщо скомпільованих правил ще немає, будуємо їх навіть коли списки не змінились.
-            guard changed || cached("scriptlets.json") == nil || UserDefaults.standard.integer(forKey: "adblock.rules") == 0 else {
+            guard changed || !verOK || cached("scriptlets.json") == nil || UserDefaults.standard.integer(forKey: "adblock.rules") == 0 else {
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key); return
             }
             DispatchQueue.main.async { pg.compile = .running }
@@ -172,6 +175,7 @@ enum AdBlock {
                 else {
                     let n = attempts[i].count
                     UserDefaults.standard.set(n, forKey: "adblock.rules")
+                    UserDefaults.standard.set(converterVersion, forKey: "adblock.ver")
                     UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "adblock.lastCheck.\(sources.count)")
                     DispatchQueue.main.async { AdBlockProgress.shared.rules = n; AdBlockProgress.shared.compile = .done }
                     setStatus("блокування: правила скомпільовано (спроба \(i + 1), net \(net.count), exc \(exc.count), cos \(cos.count)); діють після перезапуску")
