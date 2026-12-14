@@ -369,6 +369,21 @@ enum WebScript {
     try { document.querySelectorAll('video').forEach(function(v){ if (!v.paused && !v.ended) { v.pause(); var p = v.play(); if (p && p.catch) p.catch(function(){}); } }); } catch(e){}
     try { document.querySelectorAll('iframe').forEach(function(f){ try { f.contentWindow.postMessage({__mxfs:1,op:'revive'},'*'); } catch(e){} }); } catch(e){}
   }
+  // Новий шар композитора для відео: translateZ(0) на кадр, потім знімаємо; прокрутка на 1 px і назад.
+  function layerNudge(){
+    try {
+      var vs = document.querySelectorAll('video');
+      vs.forEach(function(v){ v.style.setProperty('transform','translateZ(0)','important'); v.style.setProperty('will-change','transform','important'); });
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){
+        vs.forEach(function(v){ v.style.removeProperty('transform'); v.style.removeProperty('will-change'); });
+      }); });
+      var x = window.scrollX, y = window.scrollY;
+      window.scrollTo(x, y + 1); window.scrollTo(x, y);
+      window.dispatchEvent(new Event('resize'));
+    } catch(e){}
+  }
+  var _rv = revive;
+  revive = function(){ _rv(); layerNudge(); };
   window.__monixRevive = revive;
   function settle(el){
     clearTimeout(timer);

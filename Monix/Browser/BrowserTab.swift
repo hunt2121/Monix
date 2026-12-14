@@ -91,6 +91,17 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
                 guard let w = self?.webView else { return }
                 w.isHidden = true
                 DispatchQueue.main.async { w.isHidden = false; w.setNeedsLayout(); w.layoutIfNeeded() }
+                // Сильніше: зсув розміру вебвʼю на 1 pt і назад, зсув прокрутки, перемальовування всіх шарів.
+                let f = w.frame
+                w.frame = CGRect(x: f.minX, y: f.minY, width: f.width, height: max(1, f.height - 1))
+                w.layoutIfNeeded()
+                w.frame = f
+                w.layoutIfNeeded()
+                let o = w.scrollView.contentOffset
+                w.scrollView.setContentOffset(CGPoint(x: o.x, y: o.y + 1), animated: false)
+                w.scrollView.setContentOffset(o, animated: false)
+                func redraw(_ l: CALayer) { l.setNeedsDisplay(); l.setNeedsLayout(); l.sublayers?.forEach(redraw) }
+                redraw(w.layer)
                 w.evaluateJavaScript("window.__monixRevive && window.__monixRevive()", completionHandler: nil)
             }
         }
