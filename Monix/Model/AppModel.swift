@@ -10,7 +10,7 @@ final class AppModel: ObservableObject {
 
     @Published var route: Route = .control
     @Published var keyboardOn = false
-    /// Фізична клавіатура: перевірка на старті (GCKeyboard.coalesced), далі сповіщення про підключення/відключення й натискання її клавіші.
+    /// Фізична клавіатура: лише за справжнім натисканням її клавіші (KeyCaptureView); скидається при відключенні. GCKeyboard.coalesced і DidConnect без клавіатури хибно «бачать» її (автор, 14.12), тому не використовуються.
     var hardwareKeyboard = false
     private(set) var focusSignals = 0
     private(set) var lastFocusSignal = "—"
@@ -40,9 +40,7 @@ final class AppModel: ObservableObject {
     func start() {
         monitor.model = self
         hardware.start(self)
-        hardwareKeyboard = GCKeyboard.coalesced != nil
         let nc = NotificationCenter.default
-        nc.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { [weak self] _ in self?.hardwareKeyboard = true }
         nc.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { [weak self] _ in self?.hardwareKeyboard = false }
         BackgroundAudio.shared.setEnabled(settings.backgroundPlayback)
     }
