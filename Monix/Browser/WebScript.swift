@@ -605,10 +605,31 @@ enum WebScript {
       }
     } catch(x){}
   }
+  // Діагностика: найбільші порожні блоки на сторінці (кандидати на згортання), один раз через 6 с після завантаження.
+  function report(){
+    try {
+      var out = [], all = document.querySelectorAll('div,section,aside,ins,iframe,a,span,p');
+      for (var i = 0; i < all.length && i < 3000; i++) {
+        var e = all[i]; if (e.__mxc) continue;
+        var r = e.getBoundingClientRect(); if (r.width < 100 || r.height < 40) continue;
+        var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if ((e.innerText || '').replace(/\s+/g,'').length > 0) continue;
+        if (e.querySelector('video,canvas,svg,input,button,audio')) continue;
+        var bad = false, imgs = e.querySelectorAll('img');
+        for (var k = 0; k < imgs.length; k++) { if (imgs[k].complete && imgs[k].naturalWidth > 1) { bad = true; break; } }
+        if (bad || cs.backgroundImage !== 'none') continue;
+        var p = e.parentElement;
+        out.push({a: r.width * r.height, s: nameOf(e) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (e.tagName === 'IFRAME' ? ' src=' + (e.src || '').slice(0, 50) : '') + ' в ' + (p ? nameOf(p) : '')});
+      }
+      out.sort(function(x, y){ return y.a - x.a; });
+      var top = out.slice(0, 8).map(function(o){ return o.s; });
+      window.webkit.messageHandlers.mxvdiag.postMessage('Порожні блоки ' + location.host + ' (' + out.length + '): ' + (top.join(' | ') || 'нема'));
+    } catch(x){}
+  }
   var t = 0;
   function later(){ clearTimeout(t); t = setTimeout(sweep, 700); }
   function start(){
-    sweep(); setTimeout(sweep, 1500); setTimeout(sweep, 4000); setTimeout(sweep, 9000);
+    sweep(); setTimeout(sweep, 1500); setTimeout(sweep, 4000); setTimeout(sweep, 9000); setTimeout(report, 6000);
     try { new MutationObserver(later).observe(document.documentElement, {childList:true, subtree:true}); } catch(x){}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
