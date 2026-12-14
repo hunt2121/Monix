@@ -121,6 +121,10 @@
 ```
 [var body] VStack(alignment: .leading, spacing: 4) {
 [var body] VStack(alignment: .leading, spacing: 4) {
+[var body] VStack(alignment: .leading, spacing: 8) {
+[var body] HStack { Text("Завантаження списків"); Spacer(); Text(listsText).foregroundStyle(.secondary) }
+[var body] VStack(alignment: .leading, spacing: 8) {
+[var body] HStack { Text("Компіляція правил"); Spacer(); Text(compileText).foregroundStyle(.secondary) }
 [var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
 [var body] .toolbarTitleDisplayMode(.inlineLarge)
 [func tileLabel] let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)

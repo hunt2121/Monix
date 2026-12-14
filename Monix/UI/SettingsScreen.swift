@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsScreen: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
+    @ObservedObject private var ab = AdBlockProgress.shared
 
     var body: some View {
         NavigationStack {
@@ -37,6 +38,21 @@ struct SettingsScreen: View {
                     } label: { tileLabel("Роздільність", .resolution) }.pickerStyle(.menu)
                     LabeledContent { Text(model.externalInfo) } label: { tileLabel("Зараз", .current) }
                 }
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack { Text("Завантаження списків"); Spacer(); Text(listsText).foregroundStyle(.secondary) }
+                        ProgressView(value: listsValue)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack { Text("Компіляція правил"); Spacer(); Text(compileText).foregroundStyle(.secondary) }
+                        if ab.compile == .running { ProgressView() } else { ProgressView(value: ab.compile == .done ? 1 : 0) }
+                    }
+                    LabeledContent("Правила") { Text(ab.rules > 0 ? ab.rules.formatted() : "—") }
+                } header: {
+                    Text("Блокування реклами")
+                } footer: {
+                    Text("Нові правила починають діяти після перезапуску застосунку.")
+                }
                 Section("Діагностика повного екрана") {
                     Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
                         .textSelection(.enabled)
@@ -50,6 +66,24 @@ struct SettingsScreen: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { confirmButton }
             }
+        }
+    }
+
+
+    private var listsValue: Double {
+        if ab.listsTotal == 0 { return ab.rules > 0 ? 1 : 0 }
+        return Double(ab.listsLoaded) / Double(ab.listsTotal)
+    }
+    private var listsText: String {
+        if ab.listsTotal == 0 { return ab.rules > 0 ? "збережено" : "—" }
+        return "\(ab.listsLoaded) з \(ab.listsTotal)"
+    }
+    private var compileText: String {
+        switch ab.compile {
+        case .idle: return "очікує"
+        case .running: return "триває"
+        case .done: return "готово"
+        case .failed: return "помилка"
         }
     }
 
