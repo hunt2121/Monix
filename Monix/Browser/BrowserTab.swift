@@ -20,8 +20,8 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
 
     /// Рідний повний екран WebKit замість імітації (WebScript.fullscreen). Спробували 14.12 (збірка 37): відхилено автором (немає курсора поверх нього, не редагується). Тому false.
     static let nativeFullscreen = false
-    /// ТЕСТ (діагностика білого поля): під час повного екрана панелі застосунку не ховаються, розмір вебвʼю не змінюється.
-    static let hidePanelsInFullscreen = false
+    /// Під час повного екрана панелі застосунку (верхня панель, вкладки, бокова) ховаються. false = тест без зміни розміру вебвʼю.
+    static let hidePanelsInFullscreen = true
 
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
