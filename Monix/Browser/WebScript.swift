@@ -443,6 +443,26 @@ enum WebScript {
     post(false);
     try { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } catch(e){}
     [0,300,1000,3000].forEach(function(t){ setTimeout(function(){ dump('ВИХІД +' + t + 'мс', el); }, t); });
+    // Лише YouTube: після виходу шар відео інколи не показується (кадри декодуються, але «пропускаються»), а перезавантаження сторінки це лікує.
+    // Якщо за 0,7 с пропущено ≥3 кадри — перезавантажуємо сторінку з того ж місця відео (&t=). Якщо картинка нормальна, нічого не робимо.
+    try { if (notify && window.parent === window && /(^|\.)youtube\.com$/.test(location.hostname)) {
+      setTimeout(function(){
+        try {
+          var v = document.querySelector('video.html5-main-video'); if (!v || v.ended || !v.getVideoPlaybackQuality) return;
+          var a = v.getVideoPlaybackQuality().droppedVideoFrames, t = v.currentTime;
+          setTimeout(function(){
+            try {
+              var b = v.getVideoPlaybackQuality().droppedVideoFrames;
+              if (b - a >= 3 && !v.paused) {
+                var u = new URL(location.href); u.searchParams.set('t', Math.max(0, Math.floor(v.currentTime || t)) + 's');
+                try { window.webkit.messageHandlers.mxdbg.postMessage('YouTube: пропущено кадрів ' + (b-a) + ' за 0,7 с після виходу, перезавантаження з ' + u.searchParams.get('t')); } catch(e){}
+                location.replace(u.toString());
+              }
+            } catch(e){}
+          }, 700);
+        } catch(e){}
+      }, 1500);
+    } } catch(e){}
     if (notify) settle(el);
     if (notify) { try { window.webkit.messageHandlers.mxdbg.postMessage('ВИХІД '+location.host+'\nвикликів: '+calls.join('; ')); } catch(e){} }
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }
