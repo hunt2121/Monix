@@ -37,7 +37,7 @@
 
 ## 5. Іконка
 - Liquid Glass: `Monix/AppIconGlass.icon` (шар `Assets/monitor.svg`, градієнт зліва направо #4EA1FF→#9B7BFF, фон #101734→#2B1B6E). У `project.yml`: `ASSETCATALOG_COMPILER_APPICON_NAME: AppIconGlass`, `.icon` додано в ресурси явно (без цього збірка 19 взяла старий `AppIcon`).
-- Старий набір `Assets.xcassets/AppIcon.appiconset` (літера «М») лишено як запасний. iOS 17 показує звичайну іконку, скло лише на iOS 26.
+- Збірки 19 і 20 `.icon` не підхопили (у IPA лишився старий `AppIcon` з «М»; розмір IPA однаковий 1451900). Тому старий набір `AppIcon.appiconset` видалено (є в історії git), `icon.json` переписано в канонічному вигляді Icon Composer (`automatic-gradient`, `position`). Результат у збірці 21 ще не перевірено. iOS 17 показує звичайну іконку, скло лише на iOS 26.
 
 ## 6. Як перевіряти збірку
 - Запуск: `gh api -X POST repos/hunt2121/Monix/actions/workflows/build.yml/dispatches -f ref=main`.
