@@ -7,6 +7,7 @@ private enum MC {
     static let ink = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
     static let grey = Color(red: 110 / 255, green: 110 / 255, blue: 118 / 255)
     static let side = Color(red: 240 / 255, green: 240 / 255, blue: 243 / 255).opacity(0.96)
+    static let capsule = Color.white.opacity(0.78)
     static let urlField = Color(red: 232 / 255, green: 232 / 255, blue: 236 / 255)
     static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
 }
@@ -60,15 +61,18 @@ struct MonitorView: View {
         ZStack(alignment: .topLeading) {
             Color.white
             VStack(spacing: 0) {
-                if !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { MonitorToolbar(tab: tab); if browser.tabs.count > 1 { MonitorTabStrip() } }
-                HStack(spacing: 0) {
-                    if browser.leftSidebar, !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { LeftSidebar() }
+                if !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) {
+                    MonitorToolbar(tab: tab, line: browser.tabs.count <= 1)
+                    if browser.tabs.count > 1 { MonitorTabStrip() }
+                }
+                ZStack(alignment: .topLeading) {
                     ZStack {
                         if tab.isStart { StartPage() } else { WebHost(tab: tab).id(tab.id) }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .hit("content")
+                    if browser.leftSidebar, !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { LeftSidebar().padding(10) }
                 }
             }
             if model.route == .tabs { TabOverview() }
@@ -90,17 +94,21 @@ struct MonitorToolbar: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var browser: BrowserStore
     @ObservedObject var tab: BrowserTab
+    var line: Bool = true
 
     var body: some View {
         let focus = model.route == .search
+        let fw: CGFloat = focus ? 860 : 760
         ZStack {
             MC.bar
-            HStack(spacing: 0) {
-                icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() }.padding(.leading, 12)
-                icon("chevron.left", id: "back", dim: !tab.canGoBack && tab.url == nil) { tab.goBack() }.padding(.leading, 14)
-                icon("chevron.right", id: "fwd", dim: !tab.canGoForward) { tab.goForward() }
+            HStack(spacing: 10) {
+                capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
+                capsule {
+                    icon("chevron.left", id: "back", dim: !tab.canGoBack && tab.url == nil, bold: true) { tab.goBack() }
+                    icon("chevron.right", id: "fwd", dim: !tab.canGoForward, bold: true) { tab.goForward() }
+                }
                 Spacer()
-            }
+            }.padding(.horizontal, 14)
             HStack(spacing: 8) {
                 if focus { Text("Пошук або адреса").foregroundStyle(MC.grey) }
                 else {
@@ -108,38 +116,48 @@ struct MonitorToolbar: View {
                     Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? MC.grey : MC.ink)
                 }
             }
-            .frame(width: focus ? 760 : 600, height: 36)
-            .background(alignment: .leading) {
-                ZStack(alignment: .leading) {
-                    MC.urlField
-                    if tab.isLoading && !focus { Theme.blue.opacity(0.16).frame(width: (focus ? 760 : 600) * CGFloat(max(tab.progress, 0.08))) }
+            .frame(width: fw, height: 44)
+            .background(MC.capsule, in: Capsule())
+            .overlay(Capsule().stroke(Theme.blue, lineWidth: focus ? 2 : 0))
+            .overlay(alignment: .bottomLeading) {
+                if tab.isLoading && !focus {
+                    Capsule().fill(Theme.blue).frame(width: max(0, (fw - 36) * CGFloat(max(tab.progress, 0.05))), height: 3)
+                        .padding(.leading, 18).padding(.bottom, 3)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 18))
             }
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.blue, lineWidth: focus ? 2 : 0))
             .overlay(alignment: .trailing) {
-                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.grey).padding(.trailing, 14) }
+                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.grey).padding(.trailing, 16) }
             }
+            .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
             .hit("url", z: 1) { model.route = .search }
-            HStack(spacing: 0) {
+            HStack(spacing: 10) {
                 Spacer()
-                icon("square.and.arrow.up", id: "share") {
-                    if let u = tab.url { UIPasteboard.general.string = u.absoluteString }
+                capsule {
+                    icon("square.and.arrow.up", id: "share") {
+                        if let u = tab.url { UIPasteboard.general.string = u.absoluteString }
+                    }
+                    icon("plus", id: "newtab") { browser.newTab() }
+                    icon("square.on.square", id: "tabsbtn") { browser.current.snapshot(size: .zero); model.route = .tabs }
                 }
-                icon("plus", id: "newtab") { browser.newTab() }.padding(.leading, 22)
-                Button(action: {}) { TabsGlyph(color: MC.grey, u: 0.9) }.buttonStyle(.plain).padding(.leading, 22).padding(.trailing, 20)
-                    .hit("tabsbtn", z: 1) { browser.current.snapshot(size: .zero); model.route = .tabs }
-            }
+            }.padding(.horizontal, 14)
         }
         .frame(height: 60)
-        .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
+        .overlay(alignment: .bottom) { if line { Rectangle().fill(MC.line).frame(height: 1) } }
     }
 
-    private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, action: @escaping () -> Void) -> some View {
-        Image(systemName: n).font(.system(size: 17, weight: .regular))
-            .foregroundStyle(MC.grey.opacity(dim ? 0.4 : 1))
-            .frame(width: 34, height: 34)
-            .background(on ? MC.urlField : .clear, in: Circle())
+    private func capsule<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        HStack(spacing: 0) { c() }
+            .padding(.horizontal, 4).frame(height: 44)
+            .background(MC.capsule, in: Capsule())
+            .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
+            .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
+    }
+
+    private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, action: @escaping () -> Void) -> some View {
+        Image(systemName: n).font(.system(size: 17, weight: bold ? .semibold : .regular))
+            .foregroundStyle(MC.ink.opacity(dim ? 0.3 : 0.85))
+            .frame(width: 36, height: 36)
+            .background(on ? Color.black.opacity(0.08) : .clear, in: Circle())
             .hit(id, z: 1, action: action)
     }
 }
@@ -153,7 +171,7 @@ struct MonitorTabStrip: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16).frame(height: 44)
+        .padding(.horizontal, 14).frame(height: 46)
         .background(MC.bar)
         .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
     }
@@ -165,16 +183,18 @@ struct TabStripItem: View {
     var active: Bool
     var body: some View {
         HStack(spacing: 8) {
-            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 18)
-            Text(tab.displayTitle).font(.system(size: 13.5, weight: .medium)).foregroundStyle(active ? MC.ink : MC.grey).lineLimit(1)
+            if active {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(MC.grey)
+                    .frame(width: 22, height: 22)
+                    .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
+            }
+            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
+            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? MC.ink : MC.grey).lineLimit(1)
             Spacer(minLength: 0)
-            Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(MC.grey)
-                .frame(width: 22, height: 22)
-                .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
         }
-        .padding(.horizontal, 12).frame(width: 260, height: 34)
-        .background(active ? Color.white : Color.white.opacity(0.35), in: Capsule())
-        .shadow(color: .black.opacity(active ? 0.12 : 0), radius: 4, y: 1)
+        .padding(.horizontal, 12).frame(width: 240, height: 34)
+        .background(active ? Color.white.opacity(0.9) : Color.white.opacity(0.35), in: Capsule())
+        .shadow(color: .black.opacity(active ? 0.12 : 0), radius: 2, y: 1)
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
     }
 }
@@ -184,21 +204,34 @@ struct LeftSidebar: View {
     @EnvironmentObject var favorites: FavoritesStore
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Закладки").font(.system(size: 20, weight: .bold)).foregroundStyle(MC.ink).padding(.leading, 24).padding(.top, 20).padding(.bottom, 14)
+            header("Закладки")
             ForEach(favorites.items) { f in
-                HStack(spacing: 12) {
-                    SiteTile(host: f.name, size: 24)
-                    Text(f.name).font(.system(size: 15, weight: .medium)).foregroundStyle(MC.ink)
-                }
-                    .padding(.leading, 12).frame(maxWidth: .infinity, alignment: .leading).frame(height: 40)
-                    .background(MC.field.opacity(0), in: RoundedRectangle(cornerRadius: 14))
-                    .padding(.horizontal, 14).padding(.bottom, 4)
+                row(host: f.name, title: f.name, selected: false)
                     .hit("bm-\(f.id)", z: 1) { if let u = URL(string: f.url) { browser.current.load(u) } }
+            }
+            header("Відкриті вкладки")
+            ForEach(browser.tabs) { t in
+                row(host: t.host.isEmpty ? t.displayTitle : t.host, title: t.displayTitle, selected: t.id == browser.selectedID)
+                    .hit("sbtab-\(t.id)", z: 1) { browser.select(t.id) }
             }
             Spacer()
         }
-        .frame(width: 300).frame(maxHeight: .infinity, alignment: .top).background(MC.side)
-        .overlay(alignment: .trailing) { Rectangle().fill(MC.line).frame(width: 1) }
+        .padding(14)
+        .frame(width: 290).frame(maxHeight: .infinity, alignment: .top)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.white.opacity(0.6), lineWidth: 1))
+        .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
+    }
+    private func header(_ t: String) -> some View {
+        Text(t).font(.system(size: 13, weight: .semibold)).foregroundStyle(MC.grey).padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 6)
+    }
+    private func row(host: String, title: String, selected: Bool) -> some View {
+        HStack(spacing: 12) {
+            SiteTile(host: host, size: 24)
+            Text(title).font(.system(size: 15, weight: .medium)).foregroundStyle(selected ? Theme.blue : MC.ink).lineLimit(1)
+        }
+        .padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 38)
+        .background(selected ? Color.white.opacity(0.55) : .clear, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
