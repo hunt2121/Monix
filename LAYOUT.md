@@ -124,6 +124,7 @@
 [var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
 [var body] .navigationBarTitleDisplayMode(.large)
 [func tileLabel] let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+[func tileLabel] .frame(width: 30, height: 30)
 [func tileLabel] .offset(x: tile.shift.width, y: tile.shift.height)
 [func tileLabel] .frame(width: 30, height: 30)
 ```

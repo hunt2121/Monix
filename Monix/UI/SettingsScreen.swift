@@ -69,6 +69,7 @@ struct SettingsScreen: View {
                 let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
                 shape.fill(LinearGradient(colors: tile.colors, startPoint: .top, endPoint: .bottom))
                 MXIcon(kind: tile.kind, color: .white, u: tile.scale, base: 1.9 / tile.scale)
+                    .frame(width: 30, height: 30)
                     .offset(x: tile.shift.width, y: tile.shift.height)
             }
             .frame(width: 30, height: 30)
