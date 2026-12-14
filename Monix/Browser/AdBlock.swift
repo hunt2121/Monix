@@ -17,9 +17,9 @@ final class AdBlockProgress: ObservableObject {
     @Published var rules: Int
     @Published var updating = false
     private init() {
-        rules = UserDefaults.standard.integer(forKey: "adblock.rules")
-        compile = rules > 0 ? .done : .idle
-        listsTotal = 0
+        let n = UserDefaults.standard.integer(forKey: "adblock.rules")
+        rules = n
+        compile = n > 0 ? .done : .idle
     }
 }
 
