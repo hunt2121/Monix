@@ -257,11 +257,9 @@ enum WebScript {
     st = document.createElement('style');
     st.textContent =
       '[data-mxfs]{position:fixed!important;left:var(--mx-l,0px)!important;top:var(--mx-t,0px)!important;width:var(--mx-w,100%)!important;height:var(--mx-h,100%)!important;right:auto!important;bottom:auto!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;translate:none!important;box-sizing:border-box!important;}' +
-      '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:auto!important;isolation:auto!important;opacity:1!important;mix-blend-mode:normal!important;mask:none!important;-webkit-mask:none!important;container-type:normal!important;}' +
-      // Ховаємо все зайве: сусідів предків (шапка, бічні колонки, коментарі), крім вмісту найближчого батька.
-      '[data-mxfs-a]:not([data-mxfs-p])>*:not([data-mxfs-a]):not([data-mxfs]){display:none!important;}' +
-      'video[data-mxfs]{object-fit:contain!important;}' +
-      'html[data-mxfs-h],html[data-mxfs-h] body{overflow:hidden!important;background:#000!important;}';
+      // Лише предки, що створюють containing block або stacking context (їх позначає mark()): знімаємо тільки це.
+      '[data-mxfs-a]{transform:none!important;translate:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;z-index:auto!important;isolation:auto!important;opacity:1!important;mix-blend-mode:normal!important;mask:none!important;-webkit-mask:none!important;container-type:normal!important;}' +
+      'video[data-mxfs]{object-fit:contain!important;}';
     (document.head || document.documentElement).appendChild(st);
   }
   // Після зміни розміру вебвʼю WebKit може лишити «вікно» fixed-елементів зі зсувом відносно видимої області (offsetTop/Left у visualViewport).
@@ -295,13 +293,23 @@ enum WebScript {
       if (!cur || n >= 25 || (n >= 10 && stable >= 5)) { clearInterval(pl); if (cur) debug(); }
     }, 100);
   }
+  // Предок, що ловить fixed-елемент (containing block) або запирає його в нижчому stacking context.
+  function needs(p){
+    try {
+      var c = getComputedStyle(p);
+      return c.transform!=='none' || (c.translate && c.translate!=='none') || c.filter!=='none' || (c.backdropFilter && c.backdropFilter!=='none') || c.perspective!=='none'
+        || /paint|layout|strict|content/.test(c.contain) || /transform|filter|perspective|contain/.test(c.willChange)
+        || (c.zIndex!=='auto' && c.position!=='static') || parseFloat(c.opacity)<1 || c.isolation==='isolate' || c.mixBlendMode!=='normal'
+        || (c.clipPath && c.clipPath!=='none') || (c.containerType && c.containerType!=='normal');
+    } catch(e){ return true; }
+  }
   function mark(){
     if (!cur) return;
     place();
     css();
     if (!cur.hasAttribute('data-mxfs')) cur.setAttribute('data-mxfs','1');
     if (cur.parentElement && !cur.parentElement.hasAttribute('data-mxfs-p')) cur.parentElement.setAttribute('data-mxfs-p','1');
-    for (var p = cur.parentElement; p; p = p.parentElement) { if (!p.hasAttribute('data-mxfs-a')) { p.setAttribute('data-mxfs-a','1'); if (anc.indexOf(p)<0) anc.push(p); } }
+    for (var p = cur.parentElement; p; p = p.parentElement) { if (!p.hasAttribute('data-mxfs-a') && needs(p)) { p.setAttribute('data-mxfs-a','1'); if (anc.indexOf(p)<0) anc.push(p); } }
     if (!document.documentElement.hasAttribute('data-mxfs-h')) document.documentElement.setAttribute('data-mxfs-h','1');
   }
   function watch(){
