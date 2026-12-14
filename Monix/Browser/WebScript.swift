@@ -412,10 +412,13 @@ enum WebScript {
     if (dbgEl && dbgEl.parentNode) dbgEl.parentNode.removeChild(dbgEl);
     post(false);
     try { var ve = el.tagName==='VIDEO' ? el : el.querySelector('video'); if (ve) ve.dispatchEvent(new Event('webkitendfullscreen')); } catch(e){}
-    // Після виходу відео могло лишитись без картинки (білий прямокутник): шар відео втрачається. Перебудовуємо відображення плеєра (display:none на мить) кілька разів.
-    try { var rp = function(n){ try { var d = n.style.display; n.style.display = 'none'; void n.offsetHeight; n.style.display = d; } catch(e){} };
-      var vn = el.tagName==='VIDEO' ? el : el.querySelector('video');
-      [0,300,1000].forEach(function(t){ setTimeout(function(){ requestAnimationFrame(function(){ if (vn) rp(vn); if (el !== vn && el.tagName !== 'IFRAME') rp(el); }); }, t); }); } catch(e){}
+    // Лише YouTube: після виходу область відео лишається білою (шар не перемальовано). Ховаємо плеєр на один кадр і повертаємо (visibility),
+    // щоб між двома станами відбулось справжнє перемальовування. На інших сайтах нічого не робимо (там це лише шкодило).
+    try { if (/(^|\.)youtube\.com$/.test(location.hostname) && el.tagName !== 'IFRAME') {
+      [50,400,1200].forEach(function(t){ setTimeout(function(){
+        try { var v0 = el.style.visibility; el.style.visibility = 'hidden'; requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.style.visibility = v0; window.dispatchEvent(new Event('resize')); }); }); } catch(e){}
+      }, t); });
+    } } catch(e){}
     if (notify) settle(el);
     if (notify) { try { window.webkit.messageHandlers.mxdbg.postMessage('ВИХІД '+location.host+'\nвикликів: '+calls.join('; ')); } catch(e){} }
     if (notify && window.parent !== window) { try { window.parent.postMessage({__mxfs:1,op:'leave'},'*'); } catch(e){} }

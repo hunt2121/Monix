@@ -122,7 +122,7 @@
 
   g.convert = function(json, limits){
     limits = limits || {};
-    var maxNet = limits.net || 30000, maxExc = limits.exc || 4000, maxDomCos = limits.domCos || 5000;
+    var maxNet = limits.net || 90000, maxExc = limits.exc || 4000, maxDomCos = limits.domCos || 5000;
     var lists = JSON.parse(json);
     var net = [], exc = [], genericSel = [], domSel = {}, scriptlets = [], seenNet = {};
     var st = { lines: 0, net: 0, exc: 0, cos: 0, sl: 0, skipped: 0 };
