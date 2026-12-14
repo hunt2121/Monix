@@ -395,8 +395,7 @@ enum WebScript {
   }
 
   // ЖУРНАЛ ПІСЛЯ ВИХОДУ (діагностика, 6,5 с): події відео, показ кадрів (requestVideoFrameCallback), видимість сторінки, зміни атрибутів
-  // навколо відео, IntersectionObserver. На екрані: малинова рамка там, де відео за даними сторінки, і мініатюра відео в куті
-  // (малюється з самого відео: якщо в мініатюрі картинка є, а на місці відео біле поле, зображення є, але не показується).
+  // навколо відео, IntersectionObserver. Лише журнал (рамку й мініатюру на екрані прибрано: автор, всі три сайти працюють).
   var rlog = [], r0 = 0;
   function rl(t){ if (rlog.length < 160) rlog.push(Math.round(performance.now()-r0) + 'мс ' + t); }
   function recStart(el){
@@ -425,16 +424,6 @@ enum WebScript {
     } catch(e){}
     var frame = function(){ cnt++; if (!stop) { try { v.requestVideoFrameCallback(frame); } catch(e){} } };
     var hasRV = false; try { if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(frame); hasRV = true; } } catch(e){}
-    // Візуальні мітки
-    var box = null, cv = null, cx = null;
-    try {
-      box = document.createElement('div');
-      box.style.cssText = 'position:fixed;pointer-events:none;border:3px solid #ff00cc;z-index:2147483647;box-sizing:border-box;';
-      cv = document.createElement('canvas'); cv.width = 240; cv.height = 135;
-      cv.style.cssText = 'position:fixed;right:8px;bottom:8px;width:240px;height:135px;border:3px solid #00e5ff;z-index:2147483647;pointer-events:none;background:#222;';
-      cx = cv.getContext('2d');
-      (document.body || document.documentElement).appendChild(box); (document.body || document.documentElement).appendChild(cv);
-    } catch(e){}
     function sample(){
       try {
         var q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null, r = v.getBoundingClientRect();
@@ -444,8 +433,6 @@ enum WebScript {
           + ' | режим ' + v.webkitPresentationMode + ' | рамка ' + Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)
           + ' | зверху ' + (top ? top.tagName + (top.id?'#'+top.id:'') : '-'));
         lastCnt = cnt; if (q) lastQ = q.droppedVideoFrames;
-        if (box) { box.style.left = r.left + 'px'; box.style.top = r.top + 'px'; box.style.width = r.width + 'px'; box.style.height = r.height + 'px'; }
-        if (cx) { try { cx.drawImage(v, 0, 0, 240, 135); } catch(e){ rl('мініатюра: ' + e); } }
       } catch(e){ rl('помилка вибірки ' + e); }
     }
     sample();
@@ -454,7 +441,6 @@ enum WebScript {
       stop = true; clearInterval(iv);
       undo.forEach(function(f){ try { f(); } catch(e){} });
       try { if (io) io.disconnect(); if (mo2) mo2.disconnect(); } catch(e){}
-      try { if (box && box.parentNode) box.parentNode.removeChild(box); if (cv && cv.parentNode) cv.parentNode.removeChild(cv); } catch(e){}
       try { window.webkit.messageHandlers.mxvdiag.postMessage('ЖУРНАЛ ПІСЛЯ ВИХОДУ ' + where + ':\n' + rlog.join('\n')); } catch(e){}
     }, 6500);
   }
@@ -565,6 +551,71 @@ enum WebScript {
 """#
 
     /// Діагностика джерел відео (14.12): що саме віддає сайт у <video>: пряме посилання (mp4/m3u8) чи blob (MSE). Адреси без параметрів, лише тип і хост.
+    /// Згортання порожніх місць від заблокованої реклами: блокувальник WebKit прибирає запит, але обгортка (iframe, ins, div з рекламним класом)
+    /// лишається порожнім блоком. Ховаємо лише справді порожні елементи з рекламними назвами; елементи з текстом, картинкою (що завантажилась),
+    /// відео, canvas, svg чи полем вводу не чіпаємо. Усе, що сховано, пишеться в діагностику (до 12 рядків).
+    static let collapse = #"""
+(function(){
+  if (window.__mxcol) return; window.__mxcol = true;
+  var RX = /(^|[^a-z0-9])(ad|ads|adv|advert|advertis\w*|adsbygoogle|adsense|adfox|adwrap|banner|bnr|reklam\w*|reclam\w*|rsya|yandex[_-]?rtb|sponsor\w*|promo\w*|teaser|partner)([^a-z0-9]|$)/i;
+  var done = [], logged = 0;
+  function nameOf(e){ return e.tagName + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0,2).join('.') : ''); }
+  function isAdLike(e){
+    try {
+      var t = e.tagName;
+      if (t === 'INS' && /adsbygoogle/i.test(e.className)) return true;
+      var id = e.id || '', cl = (typeof e.className === 'string') ? e.className : '';
+      if (RX.test(id) || RX.test(cl)) return true;
+      return false;
+    } catch(x){ return false; }
+  }
+  function hasContent(e){
+    try {
+      if ((e.innerText || e.textContent || '').replace(/\s+/g,'').length > 0) return true;
+      if (e.querySelector('video,canvas,svg,input,textarea,select,button,audio,object,embed')) return true;
+      var imgs = e.querySelectorAll('img');
+      for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (im.complete && im.naturalWidth > 1 && im.naturalHeight > 1) return true; if (!im.complete) return true; }
+      var fr = e.querySelectorAll('iframe');
+      for (var j = 0; j < fr.length; j++) {
+        var f = fr[j], r = f.getBoundingClientRect();
+        // iframe без вмісту, на який можна подивитись: пустий src/about:blank або документ без нічого
+        var ok = false; try { var d = f.contentDocument; ok = !!(d && d.body && d.body.children.length > 0); } catch(x){ ok = !!(f.src && !/about:blank/.test(f.src) && r.width > 1 && r.height > 1 && f.dataset.mxloaded === '1'); }
+        if (ok) return true;
+      }
+    } catch(x){ return true; }
+    return false;
+  }
+  // iframe, що справді завантажився, пізнаємо за подією load (заблокований запит її не дає).
+  function watchFrames(){
+    try { document.querySelectorAll('iframe').forEach(function(f){ if (f.__mxw) return; f.__mxw = 1; f.addEventListener('load', function(){ f.dataset.mxloaded = '1'; }); }); } catch(x){}
+  }
+  function sweep(){
+    try {
+      watchFrames();
+      var list = document.querySelectorAll('ins, div, section, aside, iframe, span, a, p, li');
+      var n = 0;
+      for (var i = 0; i < list.length && n < 400; i++) {
+        var e = list[i]; if (e.__mxc) continue; n++;
+        if (!isAdLike(e)) continue;
+        if (e.closest('video,[data-mxfs],.html5-video-player,#movie_player')) continue;
+        if (hasContent(e)) continue;
+        e.__mxc = 1;
+        e.style.setProperty('display', 'none', 'important');
+        if (logged < 12) { logged++; try { window.webkit.messageHandlers.mxvdiag.postMessage('Згорнуто порожнє місце реклами ' + location.host + ': ' + nameOf(e)); } catch(x){} }
+      }
+    } catch(x){}
+  }
+  var t = 0;
+  function later(){ clearTimeout(t); t = setTimeout(sweep, 700); }
+  function start(){
+    sweep(); setTimeout(sweep, 1500); setTimeout(sweep, 4000); setTimeout(sweep, 9000);
+    try { new MutationObserver(later).observe(document.documentElement, {childList:true, subtree:true}); } catch(x){}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.addEventListener('load', function(){ setTimeout(sweep, 600); });
+})();
+"""#
+
     static let videoProbe = #"""
 (function(){
   if (window.__mxvp) return; window.__mxvp = true;

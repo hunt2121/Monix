@@ -31,6 +31,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         c.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: AdBlock.scriptlets, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: AdBlock.youtube, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        c.addUserScript(WKUserScript(source: WebScript.collapse, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         if !nativeFullscreen { c.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false)) }
     }
 
