@@ -574,7 +574,7 @@ enum WebScript {
       if ((e.innerText || e.textContent || '').replace(/\s+/g,'').length > 0) return true;
       if (e.querySelector('video,canvas,svg,input,textarea,select,button,audio,object,embed')) return true;
       var imgs = e.querySelectorAll('img');
-      for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (im.complete && im.naturalWidth > 1 && im.naturalHeight > 1) return true; if (!im.complete) return true; }
+      for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (im.complete && im.naturalWidth > 1 && im.naturalHeight > 1) return true; if (!im.complete && !im.__mxc) return true; }
       var fr = e.querySelectorAll('iframe');
       for (var j = 0; j < fr.length; j++) {
         var f = fr[j], r = f.getBoundingClientRect();
@@ -589,8 +589,47 @@ enum WebScript {
   function watchFrames(){
     try { document.querySelectorAll('iframe').forEach(function(f){ if (f.__mxw) return; f.__mxw = 1; f.addEventListener('load', function(){ f.dataset.mxloaded = '1'; }); }); } catch(x){}
   }
+  // Заблоковане правилами (запит скасовано): картинка/скрипт дають подію error, iframe лишається порожнім about:blank.
+  // Від такого елемента йдемо вгору по порожніх обгортках і ховаємо найвищу порожню (до першого предка з вмістом).
+  var failed = [];
+  document.addEventListener('error', function(ev){
+    var t = ev.target; if (t && t.tagName && /^(IMG|SCRIPT|IFRAME|LINK|SOURCE)$/.test(t.tagName)) { failed.push(t); later(); }
+  }, true);
+  function isBlockedFrame(f){
+    try { var d = f.contentDocument; if (!d) return false;
+      var empty = !d.body || d.body.children.length === 0;
+      var u = f.src || f.getAttribute('data-src') || '';
+      return empty && /^https?:/i.test(u); } catch(x){ return false; }
+  }
+  function isBlockedImg(i){ return i.complete && i.naturalWidth === 0 && /^https?:/i.test(i.currentSrc || i.src || ''); }
+  function collapseFrom(el){
+    try {
+      var best = null, p = el.parentElement, depth = 0;
+      while (p && p !== document.body && p !== document.documentElement && depth < 8) {
+        if (p.closest('video,[data-mxfs],.html5-video-player,#movie_player')) break;
+        if (hasContent(p)) break;
+        var r = p.getBoundingClientRect();
+        if (r.height > 900 || r.width > innerWidth * 0.98 && r.height > 400) break;
+        best = p; p = p.parentElement; depth++;
+      }
+      if (!best) best = el;
+      if (best.__mxc) return;
+      best.__mxc = 1;
+      best.style.setProperty('display', 'none', 'important');
+      if (logged < 12) { logged++; try { window.webkit.messageHandlers.mxvdiag.postMessage('Згорнуто за блокуванням ' + location.host + ': ' + nameOf(best)); } catch(x){} }
+    } catch(x){}
+  }
+  function sweepBlocked(){
+    try {
+      var f = failed; failed = [];
+      for (var i = 0; i < f.length; i++) if (f[i].isConnected) collapseFrom(f[i]);
+      document.querySelectorAll('iframe').forEach(function(fr){ if (!fr.__mxc && isBlockedFrame(fr)) collapseFrom(fr); });
+      document.querySelectorAll('img').forEach(function(im){ if (!im.__mxc && isBlockedImg(im)) collapseFrom(im); });
+    } catch(x){}
+  }
   function sweep(){
     try {
+      sweepBlocked();
       watchFrames();
       var list = document.querySelectorAll('ins, div, section, aside, iframe, span, a, p, li');
       var n = 0;
