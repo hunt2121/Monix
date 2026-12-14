@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import GameController
 
 enum Route { case control, search, tabs, settings }
 enum Modifier: Hashable { case ctrl, alt, cmd }
@@ -45,6 +46,17 @@ final class AppModel: ObservableObject {
         externalInfo = "—"
     }
 
-    func toggleKeyboard() { keyboardOn.toggle() }
+    /// Клавіатуру відкрито автоматично через поле вводу (її ж і ховаємо, коли фокус зник).
+    private var autoKeyboard = false
+    func toggleKeyboard() { autoKeyboard = false; keyboardOn.toggle() }
+    /// Поле вводу в браузері отримало фокус: показати екранну клавіатуру, якщо фізичної немає.
+    func fieldFocus(_ on: Bool) {
+        if on {
+            guard GCKeyboard.coalesced == nil, !keyboardOn else { return }
+            keyboardOn = true; autoKeyboard = true
+        } else if autoKeyboard {
+            keyboardOn = false; autoKeyboard = false
+        }
+    }
     func toggleMod(_ m: Modifier) { if mods.contains(m) { mods.remove(m) } else { mods.insert(m) } }
 }

@@ -190,6 +190,14 @@ enum WebScript {
   M.selectAll = function(){ var a=document.activeElement; if (isText(a)) a.select(); else document.execCommand('selectAll'); };
   M.deleteSel = function(){ document.execCommand('delete'); };
   M.paste = function(t){ var a=document.activeElement; if (editable(a)) document.execCommand('insertText',false,t); };
+  // Поле вводу отримало/втратило фокус: застосунок показує екранну клавіатуру, якщо немає фізичної.
+  (function(){
+    function tell(on){ try { window.webkit.messageHandlers.mxfocus.postMessage(on ? 1 : 0); } catch(e){} }
+    var last = false;
+    function check(){ var on = editable(document.activeElement); if (on !== last){ last = on; tell(on); } }
+    document.addEventListener('focusin', function(){ setTimeout(check, 0); }, true);
+    document.addEventListener('focusout', function(){ setTimeout(check, 50); }, true);
+  })();
   M.undo = function(){ document.execCommand('undo'); };
   window.__monix = M;
 })();

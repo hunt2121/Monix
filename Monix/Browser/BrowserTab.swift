@@ -46,6 +46,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         AdBlock.attach(to: cfg.userContentController)
         cfg.userContentController.add(FullscreenHandler { [weak self] on in self?.onFullscreen?(on) }, name: "mxfs")
         cfg.userContentController.add(ReportHandler { AppModel.shared.fsReport = $0 }, name: "mxdbg")
+        cfg.userContentController.add(FocusHandler { AppModel.shared.fieldFocus($0) }, name: "mxfocus")
         let w = WKWebView(frame: CGRect(origin: .zero, size: initialSize), configuration: cfg)
         w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
         w.navigationDelegate = self
@@ -112,5 +113,15 @@ final class ReportHandler: NSObject, WKScriptMessageHandler {
     init(_ f: @escaping (String) -> Void) { self.f = f }
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         if let t = m.body as? String { DispatchQueue.main.async { self.f(t) } }
+    }
+}
+
+/// Повідомлення зі сторінки: поле вводу отримало (true) чи втратило (false) фокус.
+final class FocusHandler: NSObject, WKScriptMessageHandler {
+    private let on: (Bool) -> Void
+    init(_ on: @escaping (Bool) -> Void) { self.on = on }
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        let v = (m.body as? Int) == 1
+        DispatchQueue.main.async { self.on(v) }
     }
 }
