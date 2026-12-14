@@ -68,7 +68,6 @@ struct MonitorView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .hit("content")
-                    if browser.rightSidebar, !browser.fullscreen { RightSidebar() }
                 }
             }
             if model.route == .tabs { TabOverview() }
@@ -122,7 +121,7 @@ struct MonitorToolbar: View {
                 }
                 icon("plus", id: "newtab") { browser.newTab() }.padding(.leading, 22)
                 Button(action: {}) { TabsGlyph(color: MC.grey, u: 0.9) }.buttonStyle(.plain).padding(.leading, 22).padding(.trailing, 20)
-                    .hit("tabsbtn", z: 1) { browser.rightSidebar.toggle() }
+                    .hit("tabsbtn", z: 1) { browser.current.snapshot(size: .zero); model.route = .tabs }
             }
         }
         .frame(height: 52)
@@ -187,43 +186,6 @@ struct LeftSidebar: View {
         }
         .frame(width: 320).frame(maxHeight: .infinity, alignment: .top).background(MC.side)
         .overlay(alignment: .trailing) { Rectangle().fill(MC.line).frame(width: 1) }
-    }
-}
-
-struct RightSidebar: View {
-    @EnvironmentObject var browser: BrowserStore
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Вкладки").font(.system(size: 20, weight: .bold)).foregroundStyle(MC.ink).padding(.leading, 24).padding(.top, 20).padding(.bottom, 14)
-            ForEach(browser.tabs) { t in SideTabCard(tab: t, selected: t.id == browser.selectedID).padding(.horizontal, 14).padding(.bottom, 10) }
-            Spacer()
-        }
-        .frame(width: 340).frame(maxHeight: .infinity, alignment: .top).background(MC.side)
-        .overlay(alignment: .leading) { Rectangle().fill(MC.line).frame(width: 1) }
-    }
-}
-
-struct SideTabCard: View {
-    @EnvironmentObject var browser: BrowserStore
-    @ObservedObject var tab: BrowserTab
-    var selected: Bool
-    var body: some View {
-        HStack(spacing: 14) {
-            Group {
-                if let i = tab.thumbnail { Image(uiImage: i).resizable().scaledToFill() } else { MC.field }
-            }.frame(width: 64, height: 46).clipShape(RoundedRectangle(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(tab.displayTitle).font(.system(size: 16, weight: .medium)).foregroundStyle(MC.ink).lineLimit(1)
-                Text(tab.host).font(.system(size: 13)).foregroundStyle(MC.grey).lineLimit(1)
-            }
-            Spacer()
-            Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(MC.grey)
-                .frame(width: 30, height: 30).hit("sideclose-\(tab.id)", z: 3) { browser.close(tab.id) }
-        }
-        .padding(.horizontal, 12).frame(height: 66)
-        .background(selected ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.blue, lineWidth: selected ? 2 : 0))
-        .hit("sidetab-\(tab.id)", z: 2) { browser.select(tab.id) }
     }
 }
 

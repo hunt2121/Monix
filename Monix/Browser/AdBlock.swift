@@ -12,6 +12,7 @@ enum AdBlock {
         ("ubo-filters", "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt"),
         ("ubo-quick-fixes", "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt"),
         ("easylist", "https://easylist.to/easylist/easylist.txt"),
+        ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
     ]
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
