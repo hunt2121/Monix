@@ -286,7 +286,7 @@ struct TabStripItem: View {
     var body: some View {
         // Усі елементи вкладки на одній лінії по центру; хрестик закриття праворуч (лише в активній)
         HStack(alignment: .center, spacing: 8) {
-            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
+            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 18)
             if width >= 72 {
                 Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1).truncationMode(.tail)
             }
@@ -363,7 +363,7 @@ struct StartPage: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(100), spacing: 20), count: 4), spacing: 28) {
                     ForEach(favorites.items) { f in
                         VStack(spacing: 14) {
-                            FavIcon(f: f, size: 80)
+                            FavIcon(f: f, size: 80, letterScale: 0.42)
                                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.blue, lineWidth: favorites.menuID == f.id ? 3 : 0))
                             Text(f.name).font(.system(size: 15, weight: .medium)).foregroundStyle(text).lineLimit(1)
                         }
@@ -458,10 +458,31 @@ struct SiteTile: View {
     var body: some View {
         let colors: [Color] = [.red, .orange, .blue, .green, .purple, .pink, .teal, .indigo]
         let sum = host.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
-        Text(String(host.first.map { String($0) }?.uppercased() ?? "•"))
-            .font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(colors[sum % colors.count], in: RoundedRectangle(cornerRadius: size * 0.28))
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.28).fill(colors[sum % colors.count])
+            GlyphLetter(text: String(host.first.map { String($0) }?.uppercased() ?? "•")).fill(Color.white)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// Літера, відцентрована у квадраті за контуром самого символу (а не за рядком тексту, що дає зсув вліво-вгору).
+/// Лише для літер у плитках значків; решта елементів центрується за рамками. `scale` — висота шрифту від розміру плитки.
+struct GlyphLetter: Shape {
+    let text: String
+    var scale: CGFloat = 0.6
+    func path(in r: CGRect) -> Path {
+        let font = UIFont.systemFont(ofSize: min(r.width, r.height) * scale, weight: .bold) as CTFont
+        var chars = Array(text.utf16.prefix(1))
+        var glyphs = [CGGlyph](repeating: 0, count: chars.count)
+        guard !chars.isEmpty, CTFontGetGlyphsForCharacters(font, &chars, &glyphs, chars.count),
+              let g = CTFontCreatePathForGlyph(font, glyphs[0], nil) else { return Path() }
+        var flip = CGAffineTransform(scaleX: 1, y: -1)
+        guard let f = g.copy(using: &flip) else { return Path() }
+        let bb = f.boundingBox
+        var move = CGAffineTransform(translationX: r.midX - bb.midX, y: r.midY - bb.midY)
+        guard let out = f.copy(using: &move) else { return Path() }
+        return Path(out)
     }
 }
 
@@ -469,9 +490,13 @@ struct SiteTile: View {
 struct FavIcon: View {
     let f: Favorite
     var size: CGFloat
+    /// Висота літери від розміру плитки: на великих плитках (головна) менша, на малих (панель, вкладки) більша.
+    var letterScale: CGFloat = 0.6
     var body: some View {
-        let letter = Text(f.letter).font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.white)
-            .frame(width: size, height: size).background(f.swiftColor)
+        let letter = ZStack {
+            f.swiftColor
+            GlyphLetter(text: f.letter, scale: letterScale).fill(Color.white)
+        }.frame(width: size, height: size)
         Group {
             if f.siteIcon == true, let h = URL(string: f.url)?.host, let u = URL(string: "https://\(h)/favicon.ico") {
                 AsyncImage(url: u) { ph in
