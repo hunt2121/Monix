@@ -48,6 +48,9 @@ enum AdBlock {
     private static func resource(_ name: String, _ ext: String) -> String { cached("\(name).\(ext)") ?? bundled(name, ext) }
 
 
+    /// Рушій скриптлетів із даними зі списків: `window.__mxSL = [...]` + код рушія.
+    static var scriptlets: String { "window.__mxSL=" + (cached("scriptlets.json") ?? "[]") + ";\n" + resource("adblock-engine", "js") }
+
     // MARK: правила WebKit
     private static var lists: [WKContentRuleList] = []
     private static var started = false
@@ -99,7 +102,7 @@ enum AdBlock {
         DispatchQueue.main.async { pg.updating = true; pg.listsTotal = sources.count; pg.listsLoaded = 0 }
         q.async {
             // 1) власні файли з репозиторію
-            let ownFiles = ["adblock-convert.js"]
+            let ownFiles = ["adblock-engine.js", "adblock-convert.js"]
             var changed = false
             let g = DispatchGroup()
             var got: [String: String] = [:]
@@ -128,7 +131,7 @@ enum AdBlock {
             setStatus("блокування: завантажено " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", "))
             if inputs.isEmpty { setStatus("блокування: немає жодного списку (завантажено: " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", ") + "); перевірте мережу"); DispatchQueue.main.async { pg.compile = .failed }; return }
             // Якщо скомпільованих правил ще немає, будуємо їх навіть коли списки не змінились.
-            guard changed || !verOK || UserDefaults.standard.integer(forKey: "adblock.rules") == 0 else {
+            guard changed || !verOK || cached("scriptlets.json") == nil || UserDefaults.standard.integer(forKey: "adblock.rules") == 0 else {
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key); return
             }
             DispatchQueue.main.async { pg.compile = .running }
@@ -140,7 +143,7 @@ enum AdBlock {
     private static func cleanupObsolete() {
         let keep = Set(sources.map { $0.name + ".txt" })
         if let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path) {
-            let old: Set<String> = ["adblock-youtube.js", "adblock-engine.js", "adblock-rules.json", "scriptlets.json"]
+            let old: Set<String> = ["adblock-youtube.js", "adblock-rules.json"]
             for f in files where (f.hasSuffix(".txt") && !keep.contains(f)) || old.contains(f) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(f)) }
         }
         let known: Set<String> = ["monix-filters", "monix-cosmetic"]
@@ -171,6 +174,7 @@ enum AdBlock {
               let out = fn.call(withArguments: [json])?.toString(), let od = out.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: od) as? [String: Any] else { fail("перетворення списків не вдалось" + (jsError.isEmpty ? "" : ": " + jsError)); return }
         let net = obj["net"] as? [Any] ?? [], exc = obj["exc"] as? [Any] ?? [], cos = obj["cosmetic"] as? [Any] ?? []
+        if let sl = obj["scriptlets"], let d = try? JSONSerialization.data(withJSONObject: sl), let s = String(data: d, encoding: .utf8) { save(s, "scriptlets.json") }
         // Мережеві правила й винятки: один список; косметичні: другий (окремо, щоб кожен вмістився в ліміт WebKit).
         let attempts: [[Any]] = [net + exc, Array(net.prefix(10000)) + Array(exc.prefix(1000))]
         let store = WKContentRuleListStore.default()
