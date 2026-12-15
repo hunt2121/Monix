@@ -60,19 +60,23 @@ struct MonitorView: View {
         let tab = browser.current
         ZStack(alignment: .topLeading) {
             Color.white
-            VStack(spacing: 0) {
-                if !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) {
-                    MonitorToolbar(tab: tab, line: browser.tabs.count <= 1)
-                    if browser.tabs.count > 1 { MonitorTabStrip() }
+            let showBars = !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen)
+            let barsH: CGFloat = showBars ? (browser.tabs.count > 1 ? 106 : 60) : 0
+            let inset: CGFloat = BrowserTab.pageUnderBars ? barsH : 0
+            ZStack(alignment: .topLeading) {
+                ZStack {
+                    if tab.isStart { StartPage().padding(.top, inset) } else { WebHost(tab: tab, topInset: inset).id(tab.id) }
                 }
-                ZStack(alignment: .topLeading) {
-                    ZStack {
-                        if tab.isStart { StartPage() } else { WebHost(tab: tab).id(tab.id) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, BrowserTab.pageUnderBars ? 0 : barsH)
+                .clipped()
+                .hit("content")
+                if browser.leftSidebar, showBars { LeftSidebar().padding(.leading, 10).padding(.top, barsH + 8).padding(.bottom, 10) }
+                if showBars {
+                    VStack(spacing: 0) {
+                        MonitorToolbar(tab: tab, line: browser.tabs.count <= 1)
+                        if browser.tabs.count > 1 { MonitorTabStrip() }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-                    .hit("content")
-                    if browser.leftSidebar, !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen) { LeftSidebar().padding(10) }
                 }
             }
             if model.route == .tabs { TabOverview() }
@@ -86,8 +90,13 @@ struct MonitorView: View {
 
 struct WebHost: UIViewRepresentable {
     let tab: BrowserTab
+    var topInset: CGFloat = 0
     func makeUIView(context: Context) -> WKWebView { tab.webView }
-    func updateUIView(_ v: WKWebView, context: Context) {}
+    func updateUIView(_ v: WKWebView, context: Context) {
+        // Сторінка лежить під скляними панелями; фіксовані шапки сайтів ставляться нижче панелей (вʼюпорт зі зсувом).
+        let i = UIEdgeInsets(top: topInset, left: 0, bottom: 0, right: 0)
+        if #available(iOS 15.4, *) { v.setMinimumViewportInset(i, maximumViewportInset: i) }
+    }
 }
 
 struct MonitorToolbar: View {
@@ -100,7 +109,7 @@ struct MonitorToolbar: View {
         let focus = model.route == .search
         let fw: CGFloat = focus ? 860 : 760
         ZStack {
-            MC.bar
+            Rectangle().fill(.ultraThinMaterial)
             HStack(spacing: 10) {
                 capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
                 capsule {
@@ -117,7 +126,7 @@ struct MonitorToolbar: View {
                 }
             }
             .frame(width: fw, height: 44)
-            .background(MC.capsule, in: Capsule())
+            .glass(in: Capsule())
             .overlay(Capsule().stroke(Theme.blue, lineWidth: focus ? 2 : 0))
             .overlay(alignment: .bottomLeading) {
                 if tab.isLoading && !focus {
@@ -128,7 +137,6 @@ struct MonitorToolbar: View {
             .overlay(alignment: .trailing) {
                 if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.grey).padding(.trailing, 16) }
             }
-            .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
             .hit("url", z: 1) { model.route = .search }
             HStack(spacing: 10) {
                 Spacer()
@@ -148,9 +156,7 @@ struct MonitorToolbar: View {
     private func capsule<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         HStack(spacing: 0) { c() }
             .padding(.horizontal, 4).frame(height: 44)
-            .background(MC.capsule, in: Capsule())
-            .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
-            .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
+            .glass(in: Capsule())
     }
 
     private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, action: @escaping () -> Void) -> some View {
@@ -172,7 +178,7 @@ struct MonitorTabStrip: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).frame(height: 46)
-        .background(MC.bar)
+        .background(.ultraThinMaterial)
         .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
     }
 }
@@ -193,8 +199,8 @@ struct TabStripItem: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12).frame(width: 240, height: 34)
-        .background(active ? Color.white.opacity(0.9) : Color.white.opacity(0.35), in: Capsule())
-        .shadow(color: .black.opacity(active ? 0.12 : 0), radius: 2, y: 1)
+        .background(active ? Color.white.opacity(0.9) : Color.black.opacity(0.06), in: Capsule())
+        .shadow(color: .black.opacity(active ? 0.14 : 0), radius: 2, y: 1)
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
     }
 }
@@ -218,8 +224,7 @@ struct LeftSidebar: View {
         }
         .padding(14)
         .frame(width: 290).frame(maxHeight: .infinity, alignment: .top)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
-        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.white.opacity(0.6), lineWidth: 1))
+        .glass(in: RoundedRectangle(cornerRadius: 26))
         .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
     }
     private func header(_ t: String) -> some View {
