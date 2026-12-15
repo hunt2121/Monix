@@ -11,7 +11,7 @@ struct Favorite: Identifiable, Codable, Equatable {
 
 final class FavoritesStore: ObservableObject {
     @Published var items: [Favorite] { didSet { save() } }
-    @Published var history: [HistoryEntry] { didSet { saveHistory() } }
+    @Published var history: [HistoryEntry] { didSet { scheduleSaveHistory() } }
 
     struct HistoryEntry: Identifiable, Codable, Equatable {
         var id = UUID()
@@ -41,6 +41,14 @@ final class FavoritesStore: ObservableObject {
     }
 
     private func save() { if let d = try? JSONEncoder().encode(items) { UserDefaults.standard.set(d, forKey: "favorites") } }
+    /// Історія пишеться не частіше за раз на 2 с (а не при кожній сторінці).
+    private var historyWork: DispatchWorkItem?
+    private func scheduleSaveHistory() {
+        historyWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in self?.saveHistory() }
+        historyWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w)
+    }
     private func saveHistory() { if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: "history") } }
 
     func addHistory(title: String, url: String) {

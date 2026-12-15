@@ -11,7 +11,8 @@ struct HitRegion {
 final class MonitorController: ObservableObject {
     weak var model: AppModel?
     private(set) var regions: [String: HitRegion] = [:]
-    private var lastHoverTime = Date.distantPast
+    private var lastHoverTime: CFTimeInterval = 0
+    private var lastSent = CGPoint(x: -1, y: -1)
     @Published var hoverID: String?
 
     func register(_ id: String, frame: CGRect, z: Int, action: @escaping () -> Void) {
@@ -20,7 +21,12 @@ final class MonitorController: ObservableObject {
     func unregister(_ id: String) { regions[id] = nil }
 
     private func hit(at p: CGPoint) -> (String, HitRegion)? {
-        regions.filter { $0.key != "content" && $0.value.frame.contains(p) }.max { $0.value.z < $1.value.z }.map { ($0.key, $0.value) }
+        // без проміжних масивів: викликається на кожен рух пальця
+        var best: (String, HitRegion)?
+        for (k, v) in regions where k != "content" && v.frame.contains(p) {
+            if best == nil || v.z > best!.1.z { best = (k, v) }
+        }
+        return best
     }
 
     private var contentFrame: CGRect? { regions["content"]?.frame }
@@ -40,9 +46,11 @@ final class MonitorController: ObservableObject {
         let h = hit(at: p)?.0
         if h != hoverID { hoverID = h }
         guard web != nil, let l = local(p) else { return }
-        let now = Date()
-        if now.timeIntervalSince(lastHoverTime) < 0.03 { return }
-        lastHoverTime = now
+        let now = CACurrentMediaTime()
+        if now - lastHoverTime < 0.03 { return }
+        let q = CGPoint(x: CGFloat(Int(l.x)), y: CGFloat(Int(l.y)))
+        if q == lastSent { return }   // той самий піксель: сторінці нема чого повторювати
+        lastHoverTime = now; lastSent = q
         js("__monix.move(\(Int(l.x)),\(Int(l.y)))")
     }
 

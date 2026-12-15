@@ -173,7 +173,7 @@ enum WebScript {
     document.addEventListener('focusin', function(){ setTimeout(check, 0); }, true);
     document.addEventListener('focusout', function(){ setTimeout(check, 50); }, true);
     // Подій фокуса може не бути, коли вікно сторінки не в фокусі (зовнішній екран): тому ще й опитування.
-    setInterval(check, 250);
+    setInterval(function(){ if (!document.hidden) check(); }, 250);
     M.checkFocus = check;
   })();
   M.undo = function(){ document.execCommand('undo'); };

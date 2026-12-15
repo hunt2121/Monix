@@ -5,7 +5,9 @@ final class CursorModel: ObservableObject {
     /// Курсор ховається, якщо ним не користувались `idleSeconds` секунд; будь-яка дія повертає його.
     @Published var visible = true
     static let idleSeconds: Double = 3
-    private var hideWork: DispatchWorkItem?
+    /// Час останньої дії і один відкладений перегляд (замість нового завдання на кожен рух пальця).
+    private var lastActive: CFTimeInterval = 0
+    private var hideScheduled = false
     private let settings: SettingsStore
     init(settings: SettingsStore) { self.settings = settings }
 
@@ -22,10 +24,17 @@ final class CursorModel: ObservableObject {
 
     func wake() {
         if !visible { visible = true }
-        hideWork?.cancel()
-        let w = DispatchWorkItem { [weak self] in self?.visible = false }
-        hideWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.idleSeconds, execute: w)
+        lastActive = CACurrentMediaTime()
+        guard !hideScheduled else { return }
+        hideScheduled = true
+        scheduleHideCheck(after: Self.idleSeconds)
+    }
+    private func scheduleHideCheck(after delay: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self else { return }
+            let left = Self.idleSeconds - (CACurrentMediaTime() - self.lastActive)
+            if left > 0.05 { self.scheduleHideCheck(after: left) } else { self.hideScheduled = false; self.visible = false }
+        }
     }
 
     func set(_ p: CGPoint) {
