@@ -138,10 +138,11 @@ enum WebScript {
       var cs = getComputedStyle(el);
       var cy = /(auto|scroll|overlay)/.test(cs.overflowY) && el.scrollHeight>el.clientHeight;
       var cx = /(auto|scroll|overlay)/.test(cs.overflowX) && el.scrollWidth>el.clientWidth;
-      if (cy||cx){ if(cy) el.scrollTop+=dy; if(cx) el.scrollLeft+=dx; return; }
+      if (cy||cx){ el.scrollBy({left: cx ? dx : 0, top: cy ? dy : 0, behavior: 'instant'}); return; }
       el = el.parentElement;
     }
-    window.scrollBy(dx,dy);
+    // 'instant': сайти зі scroll-behavior:smooth (Google, gmail.com) інакше щоразу перезапускають плавну анімацію від малого кроку, і прокрутка майже стоїть.
+    window.scrollBy({left: dx, top: dy, behavior: 'instant'});
   };
   M.type = function(t){
     var a = document.activeElement;
@@ -181,7 +182,7 @@ enum WebScript {
           var dir = (k==='ArrowLeft'||k==='ArrowUp')?'backward':'forward';
           s.modify(m.shift?'extend':'move',dir,(k==='ArrowLeft'||k==='ArrowRight')?'character':'line');
         } else {
-          var d = {ArrowUp:[0,-60],ArrowDown:[0,60],ArrowLeft:[-60,0],ArrowRight:[60,0]}[k]; window.scrollBy(d[0],d[1]);
+          var d = {ArrowUp:[0,-60],ArrowDown:[0,60],ArrowLeft:[-60,0],ArrowRight:[60,0]}[k]; window.scrollBy({left: d[0], top: d[1], behavior: 'instant'});
         }
       }
     }
