@@ -135,6 +135,7 @@ enum AdBlock {
                 }
                 if let t = cached(s.name + ".txt") { inputs.append(["name": s.name, "text": t]) }
             }
+            cleanupObsolete()
             DispatchQueue.main.async { pg.updating = false }
             if got.isEmpty { setStatus("блокування: списки не завантажились (немає мережі?)"); return }
             setStatus("блокування: завантажено " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", "))
@@ -145,6 +146,18 @@ enum AdBlock {
             }
             DispatchQueue.main.async { pg.compile = .running }
             build(inputs)
+        }
+    }
+
+    /// Старі правила зникають: видаляємо завантажені файли списків, яких немає в переліку `sources`, і застарілі скомпільовані набори WebKit.
+    private static func cleanupObsolete() {
+        let keep = Set(sources.map { $0.name + ".txt" })
+        if let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path) {
+            for f in files where f.hasSuffix(".txt") && !keep.contains(f) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(f)) }
+        }
+        let known: Set<String> = ["monix-ads", "monix-filters", "monix-cosmetic"]
+        WKContentRuleListStore.default()?.getAvailableContentRuleListIdentifiers { ids in
+            for id in ids ?? [] where id.hasPrefix("monix") && !known.contains(id) { WKContentRuleListStore.default()?.removeContentRuleList(forIdentifier: id) { _ in } }
         }
     }
 
