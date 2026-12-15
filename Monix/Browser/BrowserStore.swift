@@ -54,17 +54,19 @@ final class BrowserStore: ObservableObject {
         }
         t.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         tabs.append(t); selectedID = t.id
+        MemoryDiag.sample("нова вкладка (\(tabs.count))")
         if open, settings.homePage == .blank { t.load(URL(string: "about:blank")!) }
         return t
     }
 
-    func select(_ id: UUID) { if fullscreen { current.exitFullscreen(); fullscreen = false }; selectedID = id }
+    func select(_ id: UUID) { MemoryDiag.sample("перемкнуто"); if fullscreen { current.exitFullscreen(); fullscreen = false }; selectedID = id }
 
     func close(_ id: UUID) {
         if fullscreen, id == selectedID { fullscreen = false }
         guard let i = tabs.firstIndex(where: { $0.id == id }) else { return }
         tabs[i].dropThumbnail()
         tabs.remove(at: i)
+        MemoryDiag.sample("закрито (\(tabs.count))")
         if tabs.isEmpty { newTab(open: false) }
         else if selectedID == id { selectedID = tabs[min(i, tabs.count - 1)].id }
     }

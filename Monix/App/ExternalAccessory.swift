@@ -31,6 +31,7 @@ struct ExternalMonitorModifier: ViewModifier {
 /// Діагностика монітора: що бачить система в різні моменти (підключення, згортання, розгортання).
 enum ExternalProbe {
     static func snapshot(_ why: String) {
+        guard Diag.on else { return }
         var parts: [String] = []
         for sc in UIApplication.shared.connectedScenes {
             guard let ws = sc as? UIWindowScene else { continue }

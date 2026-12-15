@@ -34,6 +34,7 @@ final class AppModel: ObservableObject {
     /// Журнал розмірів зовнішнього екрана (для діагностики: коли й чому розмір міняється між 1920×1080 і 1728×1080).
     @Published var externalLog: [String] = []
     func logExternal(_ t: String) {
+        guard Diag.on else { return }
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
         externalLog.append(f.string(from: Date()) + " " + t)
         if externalLog.count > 30 { externalLog.removeFirst() }
@@ -44,7 +45,7 @@ final class AppModel: ObservableObject {
     @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
     /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.
     var fsReport: String {
-        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + (externalLog.isEmpty ? "Монітор: ще не було" : "Монітор:\n" + externalLog.joined(separator: "\n")) + "\n" + (videoLog.isEmpty ? "Відео: ще не було" : "Відео:\n" + videoLog.joined(separator: "\n")) + (videoDump.isEmpty ? "" : "\n\n" + videoDump) + "\n\n" + fsRaw }
+        get { (Diag.on ? MemoryDiag.report(tabs: browser.tabs.count, thumbBytes: browser.tabs.reduce(0) { $0 + ($1.thumbData?.count ?? 0) }) + "\n" : "") + "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + (externalLog.isEmpty ? "Монітор: ще не було" : "Монітор:\n" + externalLog.joined(separator: "\n")) + "\n" + (videoLog.isEmpty ? "Відео: ще не було" : "Відео:\n" + videoLog.joined(separator: "\n")) + (videoDump.isEmpty ? "" : "\n\n" + videoDump) + "\n\n" + fsRaw }
         set { fsRaw = newValue }
     }
 

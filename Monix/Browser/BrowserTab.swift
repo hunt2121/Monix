@@ -39,12 +39,13 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
 
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
-        c.addUserScript(WKUserScript(source: WebScript.screenSetup(screen), injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        c.addUserScript(WKUserScript(source: WebScript.videoProbe, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        c.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        c.addUserScript(WKUserScript(source: WebScript.macSpoof, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        c.addUserScript(WKUserScript(source: AdBlock.scriptlets, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        if !nativeFullscreen { c.addUserScript(WKUserScript(source: WebScript.fullscreen, injectionTime: .atDocumentStart, forMainFrameOnly: false)) }
+        // Один скрипт замість п'яти: кожна частина в окремому try, щоб помилка однієї не зупиняла решту. Скриптлети блокувальника — окремо (не обгорнуті в функцію).
+        var parts = [WebScript.screenSetup(screen), WebScript.videoProbe, WebScript.source, WebScript.macSpoof]
+        if !nativeFullscreen { parts.append(WebScript.fullscreen) }
+        let merged = parts.map { "try {\n" + $0 + "\n} catch (e) {}" }.joined(separator: "\n")
+        c.addUserScript(WKUserScript(source: merged, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        let sl = AdBlock.scriptlets
+        if !sl.isEmpty { c.addUserScript(WKUserScript(source: sl, injectionTime: .atDocumentStart, forMainFrameOnly: false)) }
     }
 
     /// Нова роздільність: оновити розмір екрана для сайтів (діє для поточної сторінки та наступних).
@@ -110,6 +111,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     }
     /// Дерево шарів вебвʼю для діагностики білого поля після виходу з повного екрана.
     func dumpLayers(_ tag: String) {
+        guard Diag.on else { return }
         let w = webView
         var lines: [String] = ["ШАРИ \(tag): вебвʼю \(Int(w.frame.width))x\(Int(w.frame.height)) hidden=\(w.isHidden) alpha=\(w.alpha) вікно=\(w.window != nil)"]
         func walk(_ l: CALayer, _ d: Int) {
@@ -145,6 +147,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { onFullscreen?(false) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { MemoryDiag.processTerminated() }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { onCommit?(self); snapshot(size: .zero) }
 
