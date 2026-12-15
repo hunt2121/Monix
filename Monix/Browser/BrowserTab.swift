@@ -39,13 +39,12 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
 
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
-        // Один скрипт замість п'яти: кожна частина в окремому try, щоб помилка однієї не зупиняла решту. Скриптлети блокувальника — окремо (не обгорнуті в функцію).
-        var parts = [WebScript.screenSetup(screen), WebScript.videoProbe, WebScript.source, WebScript.macSpoof]
+        // Один скрипт замість шести, у початковому порядку; кожна частина в окремому try, щоб помилка однієї не зупиняла решту.
+        // Скриптлети блокувальника теж безпечно об'єднуються: `window.__mxSL=…;` і файл, що повністю обгорнутий у функцію.
+        var parts = [WebScript.screenSetup(screen), WebScript.videoProbe, WebScript.source, WebScript.macSpoof, AdBlock.scriptlets]
         if !nativeFullscreen { parts.append(WebScript.fullscreen) }
-        let merged = parts.map { "try {\n" + $0 + "\n} catch (e) {}" }.joined(separator: "\n")
+        let merged = parts.filter { !$0.isEmpty }.map { "try {\n" + $0 + "\n} catch (e) {}" }.joined(separator: "\n")
         c.addUserScript(WKUserScript(source: merged, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        let sl = AdBlock.scriptlets
-        if !sl.isEmpty { c.addUserScript(WKUserScript(source: sl, injectionTime: .atDocumentStart, forMainFrameOnly: false)) }
     }
 
     /// Нова роздільність: оновити розмір екрана для сайтів (діє для поточної сторінки та наступних).
