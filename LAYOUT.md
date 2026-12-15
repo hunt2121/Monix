@@ -155,8 +155,8 @@
 [var body] Text("Готово").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(minWidth: 74)
 [var body] .padding(.horizontal, Theme.margin).padding(.top, 8)
 [func card] return VStack(spacing: 0) {
+[func card] Color.clear.frame(maxWidth: .infinity).aspectRatio(1.7, contentMode: .fit)
 [func card] if let img = tab.thumbnail { Image(uiImage: img).resizable().scaledToFill() }
-[func card] .frame(maxWidth: .infinity).aspectRatio(1.7, contentMode: .fit).clipped()
 [func card] HStack(spacing: 8) {
 [func card] VStack(alignment: .leading, spacing: 2) {
 [func card] Text(tab.displayTitle).font(.system(size: 13, weight: .semibold)).lineLimit(1)

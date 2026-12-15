@@ -38,11 +38,13 @@ struct TabsScreen: View {
         let sel = tab.id == browser.selectedID
         return VStack(spacing: 0) {
             // мініатюра на всю ширину картки, співвідношення ≈1,7:1 (як у мокапі)
-            Group {
-                if let img = tab.thumbnail { Image(uiImage: img).resizable().scaledToFill() }
-                else { Rectangle().fill(Color(white: 0.9)).overlay(Image(systemName: "star").foregroundStyle(.gray)) }
-            }
-            .frame(maxWidth: .infinity).aspectRatio(1.7, contentMode: .fit).clipped()
+            // Розмір задає порожня основа, а мініатюра лише накладається й обрізається: інакше природна ширина картинки розпирає колонку.
+            Color.clear.frame(maxWidth: .infinity).aspectRatio(1.7, contentMode: .fit)
+                .overlay {
+                    if let img = tab.thumbnail { Image(uiImage: img).resizable().scaledToFill() }
+                    else { Rectangle().fill(Color(white: 0.9)).overlay(Image(systemName: "star").foregroundStyle(.gray)) }
+                }
+                .clipped()
             // нижня смуга: значок сайту, назва й адреса, хрестик праворуч по центру смуги
             HStack(spacing: 8) {
                 SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 26)
