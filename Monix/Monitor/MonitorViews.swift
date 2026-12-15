@@ -432,6 +432,7 @@ struct OverviewCard: View {
     }
 }
 
+/// Значок сайту: літера на кольоровій плитці (колір стабільний за назвою хоста).
 struct SiteTile: View {
     let host: String
     var size: CGFloat = 20
@@ -755,5 +756,28 @@ struct BookmarkOverflow: View {
         let hidden = BookmarksBar.split(favorites.pinnedItems).hidden
         MonitorMenu(id: "bmo", entries: hidden.map { f in MenuEntry.item(f.name) { if let u = URL(string: f.url) { browser.current.load(u) } } },
                     pos: CGPoint(x: 1920 - 14, y: 98), trailing: true) { browser.bmOverflow = false }
+    }
+}
+
+struct CursorView: View {
+    @EnvironmentObject var cursor: CursorModel
+    @EnvironmentObject var settings: SettingsStore
+    var body: some View {
+        let k = CGFloat(settings.cursorScale) * 1.4
+        Path { p in
+            p.move(to: .zero); p.addLine(to: CGPoint(x: 0, y: 17)); p.addLine(to: CGPoint(x: 4.5, y: 13))
+            p.addLine(to: CGPoint(x: 8, y: 20)); p.addLine(to: CGPoint(x: 10.5, y: 19)); p.addLine(to: CGPoint(x: 7, y: 12)); p.addLine(to: CGPoint(x: 13, y: 12)); p.closeSubpath()
+        }
+        .fill(Color.black)
+        .overlay(Path { p in
+            p.move(to: .zero); p.addLine(to: CGPoint(x: 0, y: 17)); p.addLine(to: CGPoint(x: 4.5, y: 13))
+            p.addLine(to: CGPoint(x: 8, y: 20)); p.addLine(to: CGPoint(x: 10.5, y: 19)); p.addLine(to: CGPoint(x: 7, y: 12)); p.addLine(to: CGPoint(x: 13, y: 12)); p.closeSubpath()
+        }.stroke(Color.white, lineWidth: 1.2))
+        .frame(width: 13, height: 20, alignment: .topLeading)
+        .scaleEffect(k, anchor: .topLeading)
+        .offset(x: cursor.pos.x, y: cursor.pos.y)
+        .opacity(cursor.visible ? 1 : 0)
+        .animation(.easeOut(duration: 0.1), value: cursor.visible)
+        .allowsHitTesting(false)
     }
 }
