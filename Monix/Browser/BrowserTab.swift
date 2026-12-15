@@ -28,8 +28,20 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     /// iOS 17–25: такого відступу нема, тому сторінка починається нижче панелі (шапки завжди видні).
     static var pageUnderBars: Bool { if #available(iOS 26.0, *) { return true } else { return false } }
 
+    /// Висота панелі браузера, на яку скрипт зсуває сторінку (iOS 26+; 0 = без зсуву).
+    static var barHeight: CGFloat = 0
+    static func setBar(_ h: CGFloat, _ tabs: [BrowserTab]) {
+        guard h != barHeight else { return }
+        barHeight = h
+        for t in tabs {
+            install(on: t.webView.configuration.userContentController, screen: t.screenSize)
+            t.webView.evaluateJavaScript(WebScript.barShift(h), completionHandler: nil)
+        }
+    }
+
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
+        c.addUserScript(WKUserScript(source: WebScript.barShift(barHeight), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.addUserScript(WKUserScript(source: WebScript.screenSetup(screen), injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: WebScript.videoProbe, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         c.addUserScript(WKUserScript(source: WebScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: false))

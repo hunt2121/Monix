@@ -2,11 +2,10 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: темне розмиття (UIBlurEffect .dark) і чорний шар поверх (iOS 26+); суцільний чорний на старіших.
+    /// Панель: матеріал Apple (темний), 80 % (iOS 26+: під нею малюється сторінка); суцільний чорний на старіших.
     static var band: some View {
         ZStack {
-            if BrowserTab.pageUnderBars { DarkBlur() }
-            Color.black.opacity(BrowserTab.pageUnderBars ? 0.25 : 1)
+            if BrowserTab.pageUnderBars { Rectangle().fill(.ultraThinMaterial).opacity(0.8) } else { Color.black }
         }
     }
     static let barInk = Color(white: 0.95)
@@ -19,12 +18,6 @@ private enum MC {
     static let capsule = Color.white.opacity(0.78)
     static let urlField = Color(red: 232 / 255, green: 232 / 255, blue: 236 / 255)
     static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
-}
-
-/// Темне розмиття для панелі (чорніше за SwiftUI-матеріали).
-struct DarkBlur: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIVisualEffectView { UIVisualEffectView(effect: UIBlurEffect(style: .dark)) }
-    func updateUIView(_ v: UIVisualEffectView, context: Context) {}
 }
 
 // MARK: hit-тести курсора
@@ -80,12 +73,13 @@ struct MonitorView: View {
             let inset: CGFloat = BrowserTab.pageUnderBars ? barsH : 0
             ZStack(alignment: .topLeading) {
                 ZStack {
-                    if tab.isStart { StartPage().padding(.top, inset) } else { WebHost(tab: tab, topInset: inset).id(tab.id) }
+                    if tab.isStart { StartPage().padding(.top, inset) } else { WebHost(tab: tab).id(tab.id) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.top, BrowserTab.pageUnderBars ? 0 : barsH)
                 .clipped()
                 .hit("content")
+                .onChange(of: inset, initial: true) { _, h in BrowserTab.setBar(h, browser.tabs) }
                 if browser.leftSidebar, showBars { LeftSidebar().padding(.leading, 10).padding(.top, barsH + 8).padding(.bottom, 10) }
                 if showBars {
                     VStack(spacing: 0) {
@@ -105,20 +99,11 @@ struct MonitorView: View {
 
 struct WebHost: UIViewRepresentable {
     let tab: BrowserTab
-    var topInset: CGFloat = 0
     func makeUIView(context: Context) -> WKWebView { tab.webView }
     func updateUIView(_ v: WKWebView, context: Context) {
-        // Сторінка лежить під скляними панелями; фіксовані шапки сайтів ставляться нижче панелей (вʼюпорт зі зсувом).
-        let i = UIEdgeInsets(top: topInset, left: 0, bottom: 0, right: 0)
-        // Вміст заходить під панель через відступ прокрутки вебвʼю (так WebKit сам опускає фіксовані шапки нижче панелі).
+        // Зсув сторінки під панель робить скрипт (WebScript.barShift), рідних відступів вебвʼю не використовуємо.
         let sv = v.scrollView
-        if sv.contentInsetAdjustmentBehavior != .never { sv.contentInsetAdjustmentBehavior = .never }
-        if sv.contentInset != i {
-            sv.contentInset = i
-            sv.scrollIndicatorInsets = i
-            sv.clipsToBounds = false
-            if sv.contentOffset.y > -i.top - 0.5 && sv.contentOffset.y <= 0 { sv.contentOffset = CGPoint(x: 0, y: -i.top) }
-        }
+        if sv.contentInset != .zero { sv.contentInset = .zero; sv.scrollIndicatorInsets = .zero }
     }
 }
 
