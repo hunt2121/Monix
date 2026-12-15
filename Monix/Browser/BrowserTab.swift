@@ -24,7 +24,9 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     /// Під час повного екрана панелі застосунку (верхня панель, вкладки, бокова) ховаються. false = тест без зміни розміру вебвʼю.
     static let hidePanelsInFullscreen = true
     /// Сторінка лежить під скляними панелями (вʼюпорт зі зсувом). false: сторінка починається під панелями, як було.
-    static let pageUnderBars = true
+    /// iOS 26+: сторінка під прозорою панеллю з відступом вмісту (obscuredContentInsets), шапки сайтів нижче панелі, при прокрутці вміст заходить під панель.
+    /// iOS 17–25: такого відступу нема, тому сторінка починається нижче панелі (шапки завжди видні).
+    static var pageUnderBars: Bool { if #available(iOS 26.0, *) { return true } else { return false } }
 
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()

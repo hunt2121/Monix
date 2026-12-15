@@ -2,9 +2,9 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: темна, майже непрозора поверх матового скла.
+    /// Панель: темна, 50 % непрозорості поверх матового скла.
     static var band: some View {
-        ZStack { Rectangle().fill(.ultraThinMaterial); Color(red: 21 / 255, green: 21 / 255, blue: 24 / 255).opacity(0.9) }
+        ZStack { Rectangle().fill(.ultraThinMaterial); Color(red: 21 / 255, green: 21 / 255, blue: 24 / 255).opacity(0.5) }
     }
     static let barInk = Color(white: 0.95)
     static let barGrey = Color(white: 0.65)
@@ -101,7 +101,7 @@ struct WebHost: UIViewRepresentable {
     func updateUIView(_ v: WKWebView, context: Context) {
         // Сторінка лежить під скляними панелями; фіксовані шапки сайтів ставляться нижче панелей (вʼюпорт зі зсувом).
         let i = UIEdgeInsets(top: topInset, left: 0, bottom: 0, right: 0)
-        if #available(iOS 15.4, *) { v.setMinimumViewportInset(i, maximumViewportInset: i) }
+        if #available(iOS 26.0, *) { if v.obscuredContentInsets != i { v.obscuredContentInsets = i } }
     }
 }
 
