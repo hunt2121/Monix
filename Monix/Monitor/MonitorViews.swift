@@ -184,7 +184,7 @@ struct MonitorToolbar: View {
                 }
             }
             .overlay(alignment: .trailing) {
-                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(P.grey).padding(.trailing, 16) }
+                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 17, weight: .medium)).foregroundStyle(P.grey).padding(.trailing, 14) }
             }
             .hit("url", z: 1) { model.route = .search }
             HStack(spacing: 10) {
