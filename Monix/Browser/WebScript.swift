@@ -653,8 +653,7 @@ enum WebScript {
         }
         if (e.closest('video,[data-mxfs],.html5-video-player,#movie_player')) continue;
         if (hasContent(e)) continue;
-        if (ad) { e.__mxc = 1; e.style.setProperty('display', 'none', 'important'); }
-        else collapseFrom(e);
+        collapseFrom(e);  // ховає порожній елемент і порожні обгортки (рамки навколо рекламного блока)
         if (logged < 12) { logged++; try { window.webkit.messageHandlers.mxvdiag.postMessage('Згорнуто порожнє місце реклами ' + location.host + ': ' + nameOf(e)); } catch(x){} }
       }
     } catch(x){}
