@@ -2,10 +2,12 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: чорна, 40 % непрозорості поверх матового скла (iOS 26+); суцільна на старіших.
+    /// Панель: темне розмиття (UIBlurEffect .dark) і чорний шар поверх (iOS 26+); суцільний чорний на старіших.
     static var band: some View {
-        // iOS 26+: прозора панель над сторінкою (Liquid Glass); iOS 17–25: суцільна, сторінка починається нижче неї.
-        ZStack { if BrowserTab.pageUnderBars { Rectangle().fill(.ultraThinMaterial) }; Color.black.opacity(BrowserTab.pageUnderBars ? 0.4 : 1) }
+        ZStack {
+            if BrowserTab.pageUnderBars { DarkBlur() }
+            Color.black.opacity(BrowserTab.pageUnderBars ? 0.25 : 1)
+        }
     }
     static let barInk = Color(white: 0.95)
     static let barGrey = Color(white: 0.65)
@@ -17,6 +19,12 @@ private enum MC {
     static let capsule = Color.white.opacity(0.78)
     static let urlField = Color(red: 232 / 255, green: 232 / 255, blue: 236 / 255)
     static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
+}
+
+/// Темне розмиття для панелі (чорніше за SwiftUI-матеріали).
+struct DarkBlur: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIVisualEffectView { UIVisualEffectView(effect: UIBlurEffect(style: .dark)) }
+    func updateUIView(_ v: UIVisualEffectView, context: Context) {}
 }
 
 // MARK: hit-тести курсора
