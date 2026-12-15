@@ -608,11 +608,9 @@ enum WebScript {
   function collapseFrom(el){
     try {
       var best = null, p = el.parentElement, depth = 0;
-      while (p && p !== document.body && p !== document.documentElement && depth < 12) {
+      while (p && p !== document.body && p !== document.documentElement) {
         if (p.closest('video,[data-mxfs],.html5-video-player,#movie_player')) break;
         if (hasContent(p)) break;
-        var r = p.getBoundingClientRect();
-        if (r.height > 1100 || r.width > innerWidth * 0.98 && r.height > 400) break;
         best = p; p = p.parentElement; depth++;
       }
       if (!best) best = el;
