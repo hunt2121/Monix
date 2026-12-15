@@ -127,7 +127,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     func snapshot(size: CGSize) {
         guard url != nil, webView.window != nil || webView.superview != nil else { return }
         let cfg = WKSnapshotConfiguration()
-        cfg.snapshotWidth = 480
+        cfg.snapshotWidth = 960   // чіткість: картки на iPhone (≈530 px) і в огляді на моніторі (540 pt)
         webView.takeSnapshot(with: cfg) { [weak self] img, _ in DispatchQueue.main.async { if let img { self?.thumbnail = img } } }
     }
 
