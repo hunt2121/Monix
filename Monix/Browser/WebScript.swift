@@ -571,10 +571,11 @@ enum WebScript {
   }
   function hasContent(e){
     try {
-      if ((e.innerText || e.textContent || '').replace(/\s+/g,'').length > 0) return true;
+      var tx = (e.innerText || e.textContent || '').replace(/\s+/g,' ').trim();
+      if (tx.length > 0 && !/^(реклама|рекламa|advertisement|advertising|ad|ads|sponsored|спонсор\w*|партн[её]р\w*|реклама ×|закрити|close|×|✕)$/i.test(tx)) return true;
       if (e.querySelector('video,canvas,svg,input,textarea,select,button,audio,object,embed')) return true;
       var imgs = e.querySelectorAll('img');
-      for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (im.complete && im.naturalWidth > 1 && im.naturalHeight > 1) return true; if (!im.complete && !im.__mxc) return true; }
+      for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (im.complete && im.naturalWidth > 3 && im.naturalHeight > 3) return true; if (!im.complete && !im.__mxc) return true; }
       var fr = e.querySelectorAll('iframe');
       for (var j = 0; j < fr.length; j++) {
         var f = fr[j], r = f.getBoundingClientRect();
@@ -595,6 +596,8 @@ enum WebScript {
   document.addEventListener('error', function(ev){
     var t = ev.target; if (t && t.tagName && /^(IMG|SCRIPT|IFRAME|LINK|SOURCE)$/.test(t.tagName)) { failed.push(t); later(); }
   }, true);
+  var ADHOST = /(doubleclick|googlesyndication|googleadservices|adservice|adfox|yandex\.(ru|com)\/(ads|an)|an\.yandex|awaps|adriver|adnxs|criteo|taboola|outbrain|mgid|teads|propeller|exoclick|onclickads|popads|adsterra|admixer|begun|marketgid|relap|rtb)/i;
+  function isAdFrame(f){ try { return ADHOST.test(f.src || f.getAttribute('data-src') || ''); } catch(x){ return false; } }
   function isBlockedFrame(f){
     try { var d = f.contentDocument; if (!d) return false;
       var empty = !d.body || d.body.children.length === 0;
@@ -605,11 +608,11 @@ enum WebScript {
   function collapseFrom(el){
     try {
       var best = null, p = el.parentElement, depth = 0;
-      while (p && p !== document.body && p !== document.documentElement && depth < 8) {
+      while (p && p !== document.body && p !== document.documentElement && depth < 12) {
         if (p.closest('video,[data-mxfs],.html5-video-player,#movie_player')) break;
         if (hasContent(p)) break;
         var r = p.getBoundingClientRect();
-        if (r.height > 900 || r.width > innerWidth * 0.98 && r.height > 400) break;
+        if (r.height > 1100 || r.width > innerWidth * 0.98 && r.height > 400) break;
         best = p; p = p.parentElement; depth++;
       }
       if (!best) best = el;
@@ -623,7 +626,7 @@ enum WebScript {
     try {
       var f = failed; failed = [];
       for (var i = 0; i < f.length; i++) if (f[i].isConnected) collapseFrom(f[i]);
-      document.querySelectorAll('iframe').forEach(function(fr){ if (!fr.__mxc && isBlockedFrame(fr)) collapseFrom(fr); });
+      document.querySelectorAll('iframe').forEach(function(fr){ if (!fr.__mxc && (isBlockedFrame(fr) || isAdFrame(fr))) collapseFrom(fr); });
       document.querySelectorAll('img').forEach(function(im){ if (!im.__mxc && isBlockedImg(im)) collapseFrom(im); });
     } catch(x){}
   }
@@ -668,7 +671,7 @@ enum WebScript {
   var t = 0;
   function later(){ clearTimeout(t); t = setTimeout(sweep, 700); }
   function start(){
-    sweep(); setTimeout(sweep, 1500); setTimeout(sweep, 4000); setTimeout(sweep, 9000); setTimeout(report, 6000);
+    sweep(); setTimeout(sweep, 1500); setTimeout(sweep, 4000); setTimeout(sweep, 9000); setTimeout(report, 6000); for (var q = 1; q <= 15; q++) setTimeout(sweep, 9000 + q * 3000);
     try { new MutationObserver(later).observe(document.documentElement, {childList:true, subtree:true}); } catch(x){}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
