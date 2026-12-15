@@ -11,7 +11,6 @@ struct HitRegion {
 final class MonitorController: ObservableObject {
     weak var model: AppModel?
     private(set) var regions: [String: HitRegion] = [:]
-    private var lastHover = CGPoint.zero
     private var lastHoverTime = Date.distantPast
     @Published var hoverID: String?
 

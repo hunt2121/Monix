@@ -12,7 +12,6 @@ private enum MC {
     static let grey = Color(red: 110 / 255, green: 110 / 255, blue: 118 / 255)
     static let side = Color(red: 240 / 255, green: 240 / 255, blue: 243 / 255).opacity(0.96)
     static let capsule = Color.white.opacity(0.78)
-    static let urlField = Color(red: 232 / 255, green: 232 / 255, blue: 236 / 255)
     static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
 }
 

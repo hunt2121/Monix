@@ -99,5 +99,4 @@ final class AppModel: ObservableObject {
             keyboardOn = false; autoKeyboard = false
         }
     }
-    func toggleMod(_ m: Modifier) { if mods.contains(m) { mods.remove(m) } else { mods.insert(m) } }
 }
