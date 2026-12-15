@@ -76,7 +76,7 @@ struct TrackpadCard: View {
 
     private func hint(_ icon: String, _ a: String, _ b: String) -> some View {
         HStack(spacing: 18) {
-            Text(icon).font(.system(size: 26)).grayscale(1).opacity(0.6).frame(width: 34).offset(y: 1.5)
+            Text(icon).font(.system(size: 26)).grayscale(1).opacity(0.6).frame(width: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(white: 140 / 255))
                 Text(b).font(.system(size: 15)).foregroundStyle(Color(white: 105 / 255))
