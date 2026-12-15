@@ -65,8 +65,9 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let ws = scene as? UIWindowScene else { return }
+        // Без ручного розміру: вікно з UIWindow(windowScene:) саме бере межі сцени (для AirPlay вони можуть з'явитись пізніше).
         let w = UIWindow(windowScene: ws)
-        w.frame = ws.screen.bounds
+        w.backgroundColor = .black
         let host = UIHostingController(rootView: MonitorRoot().modifier(AppEnvironment()))
         host.view.backgroundColor = .black
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
