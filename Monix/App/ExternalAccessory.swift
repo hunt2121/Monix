@@ -11,7 +11,11 @@ struct ExternalMonitorModifier: ViewModifier {
                     GeometryReader { g in
                         MonitorRoot().modifier(AppEnvironment())
                             .onAppear { AppModel.shared.externalConnected = true }
-                            .onChange(of: g.size, initial: true) { _, n in AppModel.shared.externalInfo = "\(Int(n.width))×\(Int(n.height)) pt (iOS 27)" }
+                            .onChange(of: g.size, initial: true) { _, n in
+                                AppModel.shared.externalInfo = "\(Int(n.width))×\(Int(n.height)) pt (iOS 27)"
+                                let i = g.safeAreaInsets
+                                AppModel.shared.logExternal("розмір \(Int(n.width))×\(Int(n.height)), відступи безпечної зони L\(Int(i.leading)) T\(Int(i.top)) R\(Int(i.trailing)) B\(Int(i.bottom)), вибрано \(AppModel.shared.settings.resolution.rawValue)")
+                            }
                             .onDisappear { AppModel.shared.externalConnected = false; AppModel.shared.externalInfo = "—" }
                     }
                 }

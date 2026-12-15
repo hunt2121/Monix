@@ -31,13 +31,20 @@ final class AppModel: ObservableObject {
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
+    /// Журнал розмірів зовнішнього екрана (для діагностики: коли й чому розмір міняється між 1920×1080 і 1728×1080).
+    @Published var externalLog: [String] = []
+    func logExternal(_ t: String) {
+        let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
+        externalLog.append(f.string(from: Date()) + " " + t)
+        if externalLog.count > 30 { externalLog.removeFirst() }
+    }
     /// Текст, який набирають у пошуку на iPhone: показується в рядку адреси на моніторі.
     @Published var searchText = ""
     /// Звіт останнього повного екрана (розміри елемента й вікна) для налагодження.
     @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
     /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.
     var fsReport: String {
-        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + (videoLog.isEmpty ? "Відео: ще не було" : "Відео:\n" + videoLog.joined(separator: "\n")) + (videoDump.isEmpty ? "" : "\n\n" + videoDump) + "\n\n" + fsRaw }
+        get { "Клавіатура: система \(GCKeyboard.coalesced == nil ? "не бачить фізичної" : "бачить фізичну"), прапорець \(hardwareKeyboard ? "так" : "ні"), сигналів поля: \(focusSignals), останній: \(lastFocusSignal)\n" + AdBlock.status + "\n" + (externalLog.isEmpty ? "Монітор: ще не було" : "Монітор:\n" + externalLog.joined(separator: "\n")) + "\n" + (videoLog.isEmpty ? "Відео: ще не було" : "Відео:\n" + videoLog.joined(separator: "\n")) + (videoDump.isEmpty ? "" : "\n\n" + videoDump) + "\n\n" + fsRaw }
         set { fsRaw = newValue }
     }
 
