@@ -190,7 +190,7 @@ struct MonitorToolbar: View {
             HStack(spacing: 10) {
                 Spacer()
                 capsule {
-                    icon("square.and.arrow.up", id: "share") {
+                    icon("square.and.arrow.up", id: "share", dy: -1) {
                         if let u = tab.url { UIPasteboard.general.string = u.absoluteString }
                     }
                     icon("plus", id: "newtab") { browser.newTab() }
@@ -208,9 +208,9 @@ struct MonitorToolbar: View {
             .barCapsule(light: light, edge: P.edge)
     }
 
-    private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, action: @escaping () -> Void) -> some View {
+    private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, dy: CGFloat = 0, action: @escaping () -> Void) -> some View {
         SFGlyph(n, size: 17, color: P.ink.opacity(dim ? 0.3 : 0.85), weight: bold ? .semibold : .regular)
-            .frame(width: 36, height: 36)
+            .offset(y: dy).frame(width: 36, height: 36)
             .background(on ? P.hi : .clear, in: Circle())
             .hit(id, z: 1, action: action)
     }
