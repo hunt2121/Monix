@@ -122,7 +122,7 @@
 
   g.convert = function(json, limits){
     limits = limits || {};
-    var maxNet = limits.net || 90000, maxExc = limits.exc || 4000, maxDomCos = limits.domCos || 5000;
+    var maxNet = limits.net || 90000, maxExc = limits.exc || 4000, maxDomCos = limits.domCos || 20000;
     var lists = JSON.parse(json);
     var net = [], exc = [], genericSel = [], domSel = {}, scriptlets = [], seenNet = {};
     var st = { lines: 0, net: 0, exc: 0, cos: 0, sl: 0, skipped: 0 };
@@ -167,7 +167,7 @@
     var nd = 0;
     Object.keys(domSel).forEach(function(d){
       if (nd >= maxDomCos) return;
-      var sels = domSel[d].filter(function(s, k, arr){ return arr.indexOf(s) === k; }).slice(0, 150);
+      var sels = domSel[d].filter(function(s, k, arr){ return arr.indexOf(s) === k; }).slice(0, 300);
       cosmetic.push({ trigger: { 'url-filter': '.*', 'if-domain': ['*' + d] }, action: { type: 'css-display-none', selector: sels.join(', ') } });
       nd++;
     });

@@ -31,7 +31,7 @@ enum AdBlock {
         ("easylist", "https://easylist.to/easylist/easylist.txt"),
         ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
     ]
-    private static let converterVersion = 2
+    private static let converterVersion = 3
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
