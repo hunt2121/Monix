@@ -26,8 +26,6 @@ final class AdBlockProgress: ObservableObject {
 enum AdBlock {
     private static let own = "https://raw.githubusercontent.com/hunt2121/Monix/main/Monix/Resources/"
     private static let sources: [(name: String, url: String)] = [
-        ("ubo-filters", "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt"),
-        ("ubo-quick-fixes", "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt"),
         ("easylist", "https://easylist.to/easylist/easylist.txt"),
         ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
         ("adguard-ru", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_1_Russian/filter.txt"),
@@ -41,7 +39,7 @@ enum AdBlock {
         ("adguard-base", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_2_Base/filter.txt"),
         ("adguard-annoyances", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_14_Annoyances/filter.txt"),
     ]
-    private static let converterVersion = 6
+    private static let converterVersion = 7
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
