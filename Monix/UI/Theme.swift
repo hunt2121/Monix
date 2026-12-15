@@ -82,17 +82,29 @@ struct ProminentCapsule<Content: View>: View {
     }
 }
 
+/// Системний значок (SF Symbols), як у браузері на моніторі.
+struct SFGlyph: View {
+    let name: String
+    var size: CGFloat = 20
+    var color: Color = Theme.ink
+    var weight: Font.Weight = .regular
+    init(_ name: String, size: CGFloat = 20, color: Color = Theme.ink, weight: Font.Weight = .regular) {
+        self.name = name; self.size = size; self.color = color; self.weight = weight
+    }
+    var body: some View { Image(systemName: name).font(.system(size: size, weight: weight)).foregroundStyle(color) }
+}
+
 /// Іконка вкладок (однакова на iPhone і на моніторі).
 struct TabsGlyph: View {
     var color: Color = Theme.ink
     var u: CGFloat = 1
-    var body: some View { MXIcon(kind: .tabs, color: color, u: u).frame(width: 26 * u, height: 26 * u) }
+    var body: some View { SFGlyph("square.on.square", size: 22 * u, color: color).frame(width: 26 * u, height: 26 * u) }
 }
 
 /// Іконка меню сторінки в адресному рядку.
 struct PageMenuGlyph: View {
     var color: Color = Theme.ink
-    var body: some View { MXIcon(kind: .pageMenu, color: color) }
+    var body: some View { SFGlyph("ellipsis", size: 20, color: color) }
 }
 
 extension Color {

@@ -15,7 +15,6 @@
 
 ```
 [var body] HStack(spacing: 11.44) {
-[var body] MXIcon(kind: .display, color: connected ? .white : Theme.ink, u: 0.68).frame(width: 24 * 0.68)
 [var body] Text(connected ? "Підключено" : "Відключено").font(.system(size: 17, weight: .semibold))
 [var body] HStack(spacing: Theme.gap) {
 [var body] HStack(spacing: 0) {
@@ -23,7 +22,7 @@
 [var body] .font(.system(size: 18, weight: .medium))
 [var body] .lineLimit(1).frame(maxWidth: .infinity)
 [var body] }.buttonStyle(.plain)
-[var body] MXIcon(kind: .reload, color: Theme.ink).frame(width: 52, height: height)
+[var body] SFGlyph("arrow.clockwise", size: 19, weight: .medium).frame(width: 52, height: height)
 [var body] }.buttonStyle(.plain)
 [var body] .frame(height: height).glass(in: Capsule())
 [var body] .frame(height: height)
@@ -182,6 +181,7 @@
 [var body] content().frame(height: height).padding(.horizontal, 18)
 [var body] .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 0.8))
 [var body] }.buttonStyle(.plain)
-[var body] var body: some View { MXIcon(kind: .tabs, color: color, u: u).frame(width: 26 * u, height: 26 * u) }
+[var body] var body: some View { Image(systemName: name).font(.system(size: size, weight: weight)).foregroundStyle(color) }
+[var body] var body: some View { SFGlyph("square.on.square", size: 22 * u, color: color).frame(width: 26 * u, height: 26 * u) }
 ```
 

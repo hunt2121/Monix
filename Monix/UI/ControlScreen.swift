@@ -56,7 +56,7 @@ struct TrackpadCard: View {
             Text("Трекпад").font(.system(size: 14)).foregroundStyle(Theme.faint)
         } else if !model.externalConnected {
             VStack(spacing: 8) {
-                MXIcon(kind: .display, color: Theme.dim, u: 1.5)
+                SFGlyph("display", size: 36, color: Theme.dim)
                 Text("Підключіть монітор").font(.system(size: 19, weight: .bold))
                 Text("USB-C – HDMI або AirPlay").font(.system(size: 14)).foregroundStyle(Theme.dim)
             }

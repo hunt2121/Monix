@@ -6,7 +6,7 @@ struct StatusButton: View {
         ProminentCapsule(color: connected ? Theme.blue : Theme.card, height: 44) {
             HStack(spacing: 11.44) {
                 // Ширина значка = лише фарба (24·u), порожні поля всередині 40·u прибрано: блок по центру кнопки.
-                MXIcon(kind: .display, color: connected ? .white : Theme.ink, u: 0.68).frame(width: 24 * 0.68)
+                SFGlyph("display", size: 17, color: connected ? .white : Theme.ink, weight: .medium)
                 Text(connected ? "Підключено" : "Відключено").font(.system(size: 17, weight: .semibold))
             }.foregroundStyle(connected ? .white : Theme.ink)
         }
@@ -24,7 +24,7 @@ struct AddressRow: View {
         let tab = browser.current
         HStack(spacing: Theme.gap) {
             GlassCircleButton(size: height, action: { tab.goBack() }) {
-                MXIcon(kind: .back, color: Theme.ink)
+                SFGlyph("chevron.left", size: 22, weight: .semibold)
             }
             HStack(spacing: 0) {
                 Menu {
@@ -39,7 +39,7 @@ struct AddressRow: View {
                         .lineLimit(1).frame(maxWidth: .infinity)
                 }.buttonStyle(.plain)
                 Button { tab.reload() } label: {
-                    MXIcon(kind: .reload, color: Theme.ink).frame(width: 52, height: height)
+                    SFGlyph("arrow.clockwise", size: 19, weight: .medium).frame(width: 52, height: height)
                 }.buttonStyle(.plain)
             }
             .frame(height: height).glass(in: Capsule())
@@ -63,11 +63,11 @@ struct BottomBar: View {
     var body: some View {
         HStack(spacing: 0) {
             escItem()
-            item(.keyboard, selected: model.keyboardOn) { model.toggleKeyboard() }
-            item(.paste) { model.monitor.paste() }
-            item(.star) { model.browser.goHome() }
-            item(.plus) { model.browser.newTab() }
-            item(.gear) { model.route = .settings }
+            item("keyboard", selected: model.keyboardOn) { model.toggleKeyboard() }
+            item("doc.on.clipboard") { model.monitor.paste() }
+            item("star") { model.browser.goHome() }
+            item("plus") { model.browser.newTab() }
+            item("gearshape") { model.route = .settings }
         }
         .frame(height: height)
     }
@@ -79,12 +79,11 @@ struct BottomBar: View {
         }.buttonStyle(.plain)
     }
 
-    private func item(_ kind: MXIconKind, selected: Bool = false, action: @escaping () -> Void) -> some View {
+    private func item(_ name: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
                 if selected { Capsule().fill(Theme.raised).frame(width: 56, height: 43) }
-                MXIcon(kind: selected && kind == .keyboard ? .keyboardFilled : kind,
-                       color: selected ? Theme.ink : Theme.faint, u: 0.86, base: 1.75)
+                SFGlyph(selected && name == "keyboard" ? "keyboard.fill" : name, size: 22, color: selected ? Theme.ink : Theme.faint)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain)

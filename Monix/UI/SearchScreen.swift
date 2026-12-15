@@ -54,14 +54,14 @@ struct SearchScreen: View {
             }
             HStack(spacing: Theme.gap) {
                 HStack(spacing: 8) {
-                    MXIcon(kind: .search, color: Theme.dim, u: 0.8)
+                    SFGlyph("magnifyingglass", size: 17, color: Theme.dim)
                     TextField("Пошук або адреса", text: $text)
                         .focused($focused).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .keyboardType(.webSearch).submitLabel(.go).onSubmit { commit(Row(title: text)) }
                 }
                 .padding(.horizontal, 16).frame(height: 48).glass(in: Capsule())
                 GlassCircleButton(size: 48, action: { model.route = .control }) {
-                    MXIcon(kind: .close, color: Theme.ink)
+                    SFGlyph("xmark", size: 18, weight: .medium)
                 }
             }
             .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
