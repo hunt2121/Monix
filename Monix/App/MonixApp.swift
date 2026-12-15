@@ -11,6 +11,8 @@ struct MonixApp: App {
                 .modifier(AppEnvironment())
                 .preferredColorScheme(theme == "light" ? .light : (theme == "dark" ? .dark : nil))
                 .modifier(ExternalMonitorModifier())
+                .background(ThemeWatcher().allowsHitTesting(false))
+                .onChange(of: theme) { _, _ in PhoneStyle.shared.update() }
         }
     }
 }

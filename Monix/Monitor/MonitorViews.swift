@@ -40,11 +40,8 @@ final class PhoneStyle: ObservableObject {
     private init() {
         refresh()
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
-        // Тема системи може змінитись, поки застосунок відкритий (Центр керування, автоматично за часом): сповіщення для цього нема,
-        // тому раз на секунду читаємо стиль екрана. Публікується лише справжня зміна, тож монітор і сайти оновлюються одразу.
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refresh() }
-        RunLoop.main.add(t, forMode: .common)
     }
+    func update() { refresh() }
     private func refresh() {
         let l = UIScreen.main.traitCollection.userInterfaceStyle == .light
         if l != light { light = l }
@@ -784,4 +781,18 @@ struct CursorView: View {
         .animation(.easeOut(duration: 0.1), value: cursor.visible)
         .allowsHitTesting(false)
     }
+}
+
+/// Невидимий елемент у вікні телефона: iOS повідомляє його про зміну теми системи, і `PhoneStyle` оновлюється одразу, без таймера.
+struct ThemeWatcher: UIViewRepresentable {
+    final class WatchView: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (_: WatchView, _) in PhoneStyle.shared.update() }
+        }
+        required init?(coder: NSCoder) { fatalError() }
+    }
+    func makeUIView(context: Context) -> WatchView { WatchView() }
+    func updateUIView(_ v: WatchView, context: Context) {}
 }
