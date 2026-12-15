@@ -2,15 +2,10 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: iOS 26+ прозора (чорне розмиття малює скрипт у сторінці); суцільний чорний на старіших.
-    /// start: початкова сторінка нативна (скрипт розмиття на неї не діє), тому панель суцільна темна.
-    static func band(start: Bool) -> some View {
-        ZStack {
-            if !BrowserTab.pageUnderBars { Color.black } else if start { Color(red: 15 / 255, green: 15 / 255, blue: 15 / 255) } else { Color.clear }
-        }
-    }
-    static let barInk = Color(white: 0.95)
-    static let barGrey = Color(white: 0.65)
+    /// Панель: суцільна чорна, сторінка починається під нею.
+    static let band = Color.black
+    static let barInk = Color(white: 0.75)
+    static let barGrey = Color(white: 0.5)
     static let bar = Color(red: 248 / 255, green: 248 / 255, blue: 250 / 255)
     static let field = Color(red: 221 / 255, green: 221 / 255, blue: 224 / 255)
     static let ink = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
@@ -71,16 +66,14 @@ struct MonitorView: View {
             Color.white
             let showBars = !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen)
             let barsH: CGFloat = showBars ? (browser.tabs.count > 1 ? 106 : 60) : 0
-            let inset: CGFloat = BrowserTab.pageUnderBars ? barsH : 0
             ZStack(alignment: .topLeading) {
                 ZStack {
-                    if tab.isStart { StartPage().padding(.top, inset) } else { WebHost(tab: tab).id(tab.id) }
+                    if tab.isStart { StartPage() } else { WebHost(tab: tab).id(tab.id) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.top, BrowserTab.pageUnderBars ? 0 : barsH)
+                .padding(.top, barsH)
                 .clipped()
                 .hit("content")
-                .onChange(of: inset, initial: true) { _, h in BrowserTab.setBar(h, browser.tabs) }
                 if browser.leftSidebar, showBars { LeftSidebar().padding(.leading, 10).padding(.top, barsH + 8).padding(.bottom, 10) }
                 if showBars {
                     VStack(spacing: 0) {
@@ -102,7 +95,6 @@ struct WebHost: UIViewRepresentable {
     let tab: BrowserTab
     func makeUIView(context: Context) -> WKWebView { tab.webView }
     func updateUIView(_ v: WKWebView, context: Context) {
-        // Зсув сторінки під панель робить скрипт (WebScript.barShift), рідних відступів вебвʼю не використовуємо.
         let sv = v.scrollView
         if sv.contentInset != .zero { sv.contentInset = .zero; sv.scrollIndicatorInsets = .zero }
     }
@@ -118,7 +110,7 @@ struct MonitorToolbar: View {
         let focus = model.route == .search
         let fw: CGFloat = focus ? 860 : 760
         ZStack {
-            MC.band(start: tab.isStart)
+            MC.band
             HStack(spacing: 10) {
                 capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
                 capsule {
@@ -191,7 +183,7 @@ struct MonitorTabStrip: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).frame(height: 46)
-        .background(MC.band(start: browser.current.isStart))
+        .background(MC.band)
         .environment(\.colorScheme, .dark)
     }
 }
