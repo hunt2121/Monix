@@ -10,8 +10,6 @@ private enum MC {
     static let field = Color(red: 221 / 255, green: 221 / 255, blue: 224 / 255)
     static let ink = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
     static let grey = Color(red: 110 / 255, green: 110 / 255, blue: 118 / 255)
-    static let side = Color(red: 240 / 255, green: 240 / 255, blue: 243 / 255).opacity(0.96)
-    static let capsule = Color.white.opacity(0.78)
     static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
 }
 

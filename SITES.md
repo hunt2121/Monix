@@ -409,3 +409,8 @@
 ### Чистка невикористаного коду (частина 1, без 🔒-файлів)
 - Видалено: `MC.urlField` (MonitorViews), `lastHover` (MonitorController), `toggleMod` (AppModel). Пошук: імена, що зустрічаються в коді лише в оголошенні (клас, функція, змінна, константа). Поведінка не змінюється. Не компілювалось.
 - Ще є (чекає 🔓): в `Icons.swift` не використовуються види `keyboard, keyboardFilled, paste, star, plus, gear, back, reload, pageMenu, tabs, check, close` (після переходу на SF Symbols), у `Theme.swift` — `Theme.hair`, `Theme.trackText`, `Theme.trackDim`.
+
+### Чистка невикористаного коду (частина 2, 🔓 від автора)
+- `Icons.swift`: лишено види `display, search, home, play` (використовуються в плитках налаштувань), прибрано `keyboard, keyboardFilled, paste, star, plus, gear, back, reload, pageMenu, tabs, check, close` і параметр `mirrored`.
+- `Theme.swift`: прибрано `hair`, `trackText`, `trackDim`, `green`, `red`, `Color.gray(_:)`. `MonitorViews.swift`: прибрано `MC.side`, `MC.capsule`.
+- Вигляд екранів не змінюється. Не компілювалось: перевірити в наступній збірці, що все збирається.

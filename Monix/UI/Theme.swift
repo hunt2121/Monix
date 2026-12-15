@@ -23,12 +23,7 @@ enum Theme {
     private static let pairEdgeTop = pair(w(74), UIColor(red: 216 / 255, green: 216 / 255, blue: 221 / 255, alpha: 1))
     private static let pairEdgeBottom = pair(w(30), UIColor(red: 216 / 255, green: 216 / 255, blue: 221 / 255, alpha: 1))
     static let glassEdge = pair(UIColor.white.withAlphaComponent(0.18), UIColor(red: 216 / 255, green: 216 / 255, blue: 221 / 255, alpha: 1))
-    static let hair = Color(uiColor: .separator)
     static let blue = Color(uiColor: .systemBlue)
-    static let green = Color(uiColor: .systemGreen)
-    static let red = Color(uiColor: .systemRed)
-    static let trackText = Color(white: 205 / 255)
-    static let trackDim = Color(white: 135 / 255)
     static let margin: CGFloat = 16
     static let gap: CGFloat = 8
 }
@@ -107,6 +102,3 @@ struct PageMenuGlyph: View {
     var body: some View { SFGlyph("ellipsis", size: 20, color: color) }
 }
 
-extension Color {
-    static func gray(_ v: Double) -> Color { Color(white: v / 255) }
-}

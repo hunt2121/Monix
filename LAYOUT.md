@@ -84,15 +84,6 @@
 [func rr] Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r, style: .continuous)
 [func draw] let st = StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round)
 [func stroke] func stroke(_ p: Path, _ k: CGFloat = 1) { c.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: w * k, lineCap: .round, lineJoin: .round)) }
-[func stroke] let body = rr(-11.5, -7.5, 23, 15, 4)
-[func stroke] l.stroke(space, with: .color(.black), style: StrokeStyle(lineWidth: w * 0.9, lineCap: .round))
-[func stroke] c.stroke(body, with: .color(color), style: st)
-[func stroke] l.stroke(rr(-8, -8.5, 16, 19.5, 4.2), with: .color(color), style: st)
-[func stroke] stroke(rr(-4.6, -11.2, 9.2, 5.2, 2.4))
-[func stroke] c.fill(rr(-9.5, -8.5, 8, 8, 2.4), with: .color(color))
-[func stroke] l.stroke(rr(bx, bx, s, s, r), with: .color(color), style: st)
-[func stroke] l.fill(rr(fx - gap - w / 2, fx - gap - w / 2, s + 2 * gap + w, s + 2 * gap + w, r + gap + w / 2), with: .color(.black))
-[func stroke] stroke(rr(fx, fx, s, s, r))
 [func stroke] stroke(rr(-11, -8.5, 22, 15, 3.6)); stroke(poly([pt(-4.5, 10), pt(4.5, 10)]))
 ```
 
