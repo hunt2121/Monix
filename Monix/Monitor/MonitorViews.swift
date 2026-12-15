@@ -14,6 +14,16 @@ private enum MC {
     static let capsule = Color.white.opacity(0.78)
     static let urlField = Color(red: 232 / 255, green: 232 / 255, blue: 236 / 255)
     static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
+    /// Плоский вигляд капсул без Liquid Glass: кольори зняті з пікселів скріншота автора (заливка #2D2D2E, рамка 1 px #3C3C3D).
+    static let flatFill = Color(red: 45 / 255, green: 45 / 255, blue: 46 / 255)
+    static let flatEdge = Color(red: 60 / 255, green: 60 / 255, blue: 61 / 255)
+}
+
+extension View {
+    /// Панель браузера на моніторі: без Liquid Glass, суцільна заливка й рамка 1 px (незалежно від налаштування «Liquid Glass»).
+    fileprivate func flatBar<S: InsettableShape>(in shape: S) -> some View {
+        background(shape.fill(MC.flatFill)).overlay(shape.strokeBorder(MC.flatEdge, lineWidth: 1))
+    }
 }
 
 // MARK: hit-тести курсора
@@ -128,7 +138,7 @@ struct MonitorToolbar: View {
                 }
             }
             .frame(width: fw, height: 44)
-            .glass(in: Capsule())
+            .flatBar(in: Capsule())
             .overlay(Capsule().stroke(Theme.blue, lineWidth: focus ? 2 : 0))
             .overlay(alignment: .bottomLeading) {
                 if tab.isLoading && !focus {
@@ -158,7 +168,7 @@ struct MonitorToolbar: View {
     private func capsule<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         HStack(spacing: 0) { c() }
             .padding(.horizontal, 4).frame(height: 44)
-            .glass(in: Capsule())
+            .flatBar(in: Capsule())
     }
 
     private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, action: @escaping () -> Void) -> some View {
@@ -226,7 +236,7 @@ struct LeftSidebar: View {
         }
         .padding(14)
         .frame(width: 290).frame(maxHeight: .infinity, alignment: .top)
-        .glass(in: RoundedRectangle(cornerRadius: 26))
+        .flatBar(in: RoundedRectangle(cornerRadius: 26))
         .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
     }
     private func header(_ t: String) -> some View {
