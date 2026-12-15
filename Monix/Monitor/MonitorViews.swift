@@ -30,6 +30,26 @@ struct HitModifier: ViewModifier {
         })
     }
 }
+/// Кольори панелі браузера на моніторі: темна (як було) і світла (панель #E7E7E7, білі капсули; вибір автора).
+struct BarPalette {
+    let band: Color, ink: Color, grey: Color, divider: Color, hi: Color, tabOn: Color, tabOff: Color, edge: Color
+    static let dark = BarPalette(band: MC.band, ink: MC.barInk, grey: MC.barGrey, divider: Color.white.opacity(0.28), hi: Color.white.opacity(0.14),
+                                 tabOn: Color.white.opacity(0.2), tabOff: Color.white.opacity(0.08), edge: .clear)
+    static let light = BarPalette(band: Color(red: 231 / 255, green: 231 / 255, blue: 231 / 255), ink: Color(white: 58 / 255), grey: Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255),
+                                  divider: Color(white: 0, opacity: 0.12), hi: Color.black.opacity(0.08), tabOn: .white, tabOff: Color.black.opacity(0.06),
+                                  edge: Color(red: 201 / 255, green: 201 / 255, blue: 201 / 255))
+}
+
+extension View {
+    @ViewBuilder fileprivate func barCapsule(light: Bool, edge: Color) -> some View {
+        if light { lightCapsule(in: Capsule(), edge: edge) } else { glass(in: Capsule()) }
+    }
+    /// Світла тема: біла капсула з рамкою 1 px (без Liquid Glass і без матеріалу).
+    fileprivate func lightCapsule<S: InsettableShape>(in shape: S, edge: Color) -> some View {
+        background(shape.fill(Color.white)).overlay(shape.strokeBorder(edge, lineWidth: 1))
+    }
+}
+
 extension View {
     func hit(_ id: String, z: Int = 0, action: @escaping () -> Void = {}) -> some View { modifier(HitModifier(id: id, z: z, action: action)) }
 }
@@ -98,6 +118,8 @@ struct WebHost: UIViewRepresentable {
 }
 
 struct MonitorToolbar: View {
+    @AppStorage("monitorLight") private var light = false
+    private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var browser: BrowserStore
     @ObservedObject var tab: BrowserTab
@@ -107,28 +129,28 @@ struct MonitorToolbar: View {
         let focus = model.route == .search
         let fw: CGFloat = focus ? 860 : 760
         ZStack {
-            MC.band
+            P.band
             HStack(spacing: 10) {
                 capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
                 capsule {
                     icon("chevron.left", id: "back", dim: !tab.canGoBack && tab.url == nil, bold: true) { tab.goBack() }
-                    Rectangle().fill(Color.white.opacity(0.28)).frame(width: 1, height: 20)
+                    Rectangle().fill(P.divider).frame(width: 1, height: 20)
                     icon("chevron.right", id: "fwd", dim: !tab.canGoForward, bold: true) { tab.goForward() }
                 }
                 Spacer()
             }.padding(.horizontal, 14)
             HStack(spacing: 8) {
                 if focus {
-                    if model.searchText.isEmpty { Text("Пошук або адреса").foregroundStyle(MC.barGrey) }
-                    else { Text(model.searchText).font(.system(size: 15, weight: .medium)).foregroundStyle(MC.barInk).lineLimit(1).truncationMode(.head).padding(.horizontal, 20) }
+                    if model.searchText.isEmpty { Text("Пошук або адреса").foregroundStyle(P.grey) }
+                    else { Text(model.searchText).font(.system(size: 15, weight: .medium)).foregroundStyle(P.ink).lineLimit(1).truncationMode(.head).padding(.horizontal, 20) }
                 }
                 else {
-                    if tab.url != nil { Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(MC.barGrey) }
-                    Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? MC.barGrey : MC.barInk)
+                    if tab.url != nil { Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(P.grey) }
+                    Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? P.grey : P.ink)
                 }
             }
             .frame(width: fw, height: 44)
-            .glass(in: Capsule())
+            .barCapsule(light: light, edge: P.edge)
             .overlay(Capsule().stroke(Theme.blue, lineWidth: focus ? 2 : 0))
             .overlay(alignment: .bottomLeading) {
                 if tab.isLoading && !focus {
@@ -137,7 +159,7 @@ struct MonitorToolbar: View {
                 }
             }
             .overlay(alignment: .trailing) {
-                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.barGrey).padding(.trailing, 16) }
+                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(P.grey).padding(.trailing, 16) }
             }
             .hit("url", z: 1) { model.route = .search }
             HStack(spacing: 10) {
@@ -152,25 +174,26 @@ struct MonitorToolbar: View {
             }.padding(.horizontal, 14)
         }
         .frame(height: 60)
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, light ? .light : .dark)
     }
 
     private func capsule<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         HStack(spacing: 0) { c() }
             .padding(.horizontal, 4).frame(height: 44)
-            .glass(in: Capsule())
+            .barCapsule(light: light, edge: P.edge)
     }
 
     private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, action: @escaping () -> Void) -> some View {
         Image(systemName: n).font(.system(size: 17, weight: bold ? .semibold : .regular))
-            .foregroundStyle(MC.barInk.opacity(dim ? 0.3 : 0.85))
+            .foregroundStyle(P.ink.opacity(dim ? 0.3 : 0.85))
             .frame(width: 36, height: 36)
-            .background(on ? Color.white.opacity(0.14) : .clear, in: Circle())
+            .background(on ? P.hi : .clear, in: Circle())
             .hit(id, z: 1, action: action)
     }
 }
 
 struct MonitorTabStrip: View {
+    @AppStorage("monitorLight") private var light = false
     @EnvironmentObject var browser: BrowserStore
     var body: some View {
         HStack(spacing: 8) {
@@ -180,28 +203,30 @@ struct MonitorTabStrip: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).frame(height: 46)
-        .background(MC.band)
-        .environment(\.colorScheme, .dark)
+        .background(light ? BarPalette.light.band : MC.band)
+        .environment(\.colorScheme, light ? .light : .dark)
     }
 }
 
 struct TabStripItem: View {
+    @AppStorage("monitorLight") private var light = false
+    private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var browser: BrowserStore
     @ObservedObject var tab: BrowserTab
     var active: Bool
     var body: some View {
         HStack(spacing: 8) {
             if active {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(MC.barGrey)
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(P.grey)
                     .frame(width: 22, height: 22)
                     .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
             }
             SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
-            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? MC.barInk : MC.barGrey).lineLimit(1)
+            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12).frame(width: 240, height: 34)
-        .background(Color.white.opacity(active ? 0.2 : 0.08), in: Capsule())
+        .background(active ? P.tabOn : P.tabOff, in: Capsule())
         .shadow(color: .black.opacity(active ? 0.14 : 0), radius: 2, y: 1)
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
     }
