@@ -74,6 +74,8 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
         w.isHidden = false
         window = w
         AppModel.shared.externalDidConnect(ws.screen)
+        // AirPlay встановлює режим екрана з затримкою: підганяємо вікно ще кілька разів.
+        for d in [0.3, 1.0, 2.5] { DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self, weak ws] in if let ws { self?.refit(ws) } } }
         NotificationCenter.default.addObserver(forName: UIScreen.modeDidChangeNotification, object: ws.screen, queue: .main) { [weak self, weak ws] _ in
             if let ws { self?.refit(ws) }
         }
@@ -85,11 +87,20 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private func refit(_ ws: UIWindowScene) {
-        window?.frame = ws.screen.bounds
-        window?.rootViewController?.view.frame = ws.screen.bounds
+        // AirPlay: на підключенні межі екрана можуть бути нульовими (розмір приходить пізніше) — тоді беремо межі сцени.
+        var b = ws.screen.bounds
+        if b.width < 10 || b.height < 10 { b = ws.coordinateSpace.bounds }
+        guard b.width >= 10, b.height >= 10 else { return }
+        window?.frame = b
+        window?.rootViewController?.view.frame = b
         window?.rootViewController?.view.setNeedsLayout()
+        window?.rootViewController?.view.layoutIfNeeded()
+        window?.isHidden = false
         AppModel.shared.externalDidConnect(ws.screen)
     }
+
+    func sceneDidBecomeActive(_ scene: UIScene) { if let ws = scene as? UIWindowScene { refit(ws) } }
+    func sceneWillEnterForeground(_ scene: UIScene) { if let ws = scene as? UIWindowScene { refit(ws) } }
 
     func sceneDidDisconnect(_ scene: UIScene) { AppModel.shared.externalDidDisconnect() }
 }
