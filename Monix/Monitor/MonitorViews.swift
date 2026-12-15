@@ -32,7 +32,21 @@ struct HitModifier: ViewModifier {
 }
 /// Тема браузера на моніторі: «Системна» іде за темою системи, «Світла» і «Темна» — примусово.
 enum MonitorTheme {
-    static func isLight(_ raw: String, _ scheme: ColorScheme) -> Bool { raw == "light" || (raw != "dark" && scheme == .light) }
+    static func isLight(_ raw: String, _ phoneLight: Bool) -> Bool { raw == "light" || (raw != "dark" && phoneLight) }
+}
+
+/// Системна тема телефона (застосунок сам завжди темний, тому беремо стиль екрана iPhone, а не середовище SwiftUI).
+final class PhoneStyle: ObservableObject {
+    static let shared = PhoneStyle()
+    @Published private(set) var light = false
+    private init() {
+        refresh()
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+    }
+    private func refresh() {
+        let l = UIScreen.main.traitCollection.userInterfaceStyle == .light
+        if l != light { light = l }
+    }
 }
 
 /// Кольори панелі браузера на моніторі: темна (як було) і світла (панель #D3D3D7, білі капсули; вибір автора).
@@ -128,8 +142,8 @@ struct WebHost: UIViewRepresentable {
 
 struct MonitorToolbar: View {
     @AppStorage("monitorTheme") private var theme = "system"
-    @Environment(\.colorScheme) private var scheme
-    private var light: Bool { MonitorTheme.isLight(theme, scheme) }
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
     private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var browser: BrowserStore
@@ -205,8 +219,8 @@ struct MonitorToolbar: View {
 
 struct MonitorTabStrip: View {
     @AppStorage("monitorTheme") private var theme = "system"
-    @Environment(\.colorScheme) private var scheme
-    private var light: Bool { MonitorTheme.isLight(theme, scheme) }
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
     @EnvironmentObject var browser: BrowserStore
     var body: some View {
         HStack(spacing: 8) {
@@ -223,8 +237,8 @@ struct MonitorTabStrip: View {
 
 struct TabStripItem: View {
     @AppStorage("monitorTheme") private var theme = "system"
-    @Environment(\.colorScheme) private var scheme
-    private var light: Bool { MonitorTheme.isLight(theme, scheme) }
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
     private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var browser: BrowserStore
     @ObservedObject var tab: BrowserTab
