@@ -4,7 +4,8 @@ import WebKit
 private enum MC {
     /// Панель: темна, 50 % непрозорості поверх матового скла.
     static var band: some View {
-        ZStack { Rectangle().fill(.ultraThinMaterial); Color(red: 21 / 255, green: 21 / 255, blue: 24 / 255).opacity(0.5) }
+        // iOS 26+: прозора панель над сторінкою (Liquid Glass); iOS 17–25: суцільна, сторінка починається нижче неї.
+        ZStack { if BrowserTab.pageUnderBars { Rectangle().fill(.ultraThinMaterial) }; Color(red: 21 / 255, green: 21 / 255, blue: 24 / 255).opacity(BrowserTab.pageUnderBars ? 0.5 : 1) }
     }
     static let barInk = Color(white: 0.95)
     static let barGrey = Color(white: 0.65)
