@@ -304,9 +304,6 @@ struct StartPage: View {
     private var text: Color { light ? Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255) : .white }
     var body: some View {
         ZStack {
-            bg
-            Circle().fill(circle).frame(width: 1120, height: 1120).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).offset(x: -560, y: -560)
-            Circle().fill(circle).frame(width: 1120, height: 1120).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).offset(x: 560, y: 560)
             VStack(spacing: 36) {
                 Text("Вибране").font(.system(size: 32, weight: .bold)).foregroundStyle(text)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(100), spacing: 20), count: 4), spacing: 28) {
@@ -321,6 +318,13 @@ struct StartPage: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Кола малюються у фоні як накладки: їхній розмір (1120) не впливає на розмір сторінки.
+        .background(
+            bg.overlay(alignment: .topLeading) { Circle().fill(circle).frame(width: 1120, height: 1120).offset(x: -560, y: -560) }
+                .overlay(alignment: .bottomTrailing) { Circle().fill(circle).frame(width: 1120, height: 1120).offset(x: 560, y: 560) }
+                .clipped()
+        )
         .clipped()
     }
 }
