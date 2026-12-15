@@ -38,8 +38,10 @@ enum AdBlock {
         ("easylist-nl", "https://easylist-downloads.adblockplus.org/easylistdutch.txt"),
         ("easylist-fr", "https://easylist-downloads.adblockplus.org/liste_fr.txt"),
         ("easylist-pl", "https://easylist-downloads.adblockplus.org/easylistpolish.txt"),
+        ("adguard-base", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_2_Base/filter.txt"),
+        ("adguard-annoyances", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_14_Annoyances/filter.txt"),
     ]
-    private static let converterVersion = 5
+    private static let converterVersion = 6
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
@@ -69,7 +71,7 @@ enum AdBlock {
         guard !started else { return }
         started = true
         let store = WKContentRuleListStore.default()
-        var pending = 2
+        var pending = 3
         func done() { pending -= 1; if pending == 0 { loaded = true; NotificationCenter.default.post(name: ready, object: nil) } }
         // Вшитий невеликий список.
         store?.compileContentRuleList(forIdentifier: "monix-ads", encodedContentRuleList: resource("adblock-rules", "json")) { l, _ in
@@ -77,6 +79,10 @@ enum AdBlock {
         }
         // Великий список, зібраний із завантажених фільтрів (вже скомпільований раніше).
         store?.lookUpContentRuleList(forIdentifier: "monix-filters") { l, _ in
+            DispatchQueue.main.async { if let l { lists.append(l) }; done() }
+        }
+        // Косметичні правила (вирізання порожніх місць) окремим списком: один список WebKit тримає до 150 000 правил.
+        store?.lookUpContentRuleList(forIdentifier: "monix-cosmetic") { l, _ in
             DispatchQueue.main.async { if let l { lists.append(l) }; done() }
         }
         update()
@@ -171,23 +177,33 @@ enum AdBlock {
               let obj = try? JSONSerialization.jsonObject(with: od) as? [String: Any] else { fail("перетворення списків не вдалось" + (jsError.isEmpty ? "" : ": " + jsError)); return }
         let net = obj["net"] as? [Any] ?? [], exc = obj["exc"] as? [Any] ?? [], cos = obj["cosmetic"] as? [Any] ?? []
         if let sl = obj["scriptlets"], let d = try? JSONSerialization.data(withJSONObject: sl), let s = String(data: d, encoding: .utf8) { save(s, "scriptlets.json") }
-        // Спроби від повного набору до простішого: одна помилкова правило не повинне залишити без блокування.
-        let attempts: [[Any]] = [net + exc + cos, net + exc, Array(net.prefix(10000)) + Array(exc.prefix(1000))]
+        // Мережеві правила й винятки: один список; косметичні: другий (окремо, щоб кожен вмістився в ліміт WebKit).
+        let attempts: [[Any]] = [net + exc, Array(net.prefix(10000)) + Array(exc.prefix(1000))]
         let store = WKContentRuleListStore.default()
         var lastErr = ""
+        func compileCosmetic(_ filtersCount: Int, _ attemptNo: Int) {
+            func finish(_ cosOK: Bool) {
+                let n = filtersCount + (cosOK ? cos.count : 0)
+                UserDefaults.standard.set(n, forKey: "adblock.rules")
+                UserDefaults.standard.set(converterVersion, forKey: "adblock.ver")
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "adblock.lastCheck.\(sources.count)")
+                DispatchQueue.main.async { AdBlockProgress.shared.rules = n; AdBlockProgress.shared.compile = .done }
+                setStatus("блокування: правила скомпільовано (спроба \(attemptNo), net \(net.count), exc \(exc.count), cos \(cos.count)\(cosOK ? "" : ", косметичні не прийнято: " + lastErr)); діють після перезапуску")
+            }
+            guard let d = try? JSONSerialization.data(withJSONObject: cos), let cs = String(data: d, encoding: .utf8) else { return finish(false) }
+            store?.compileContentRuleList(forIdentifier: "monix-cosmetic", encodedContentRuleList: cs) { l, e in
+                if l == nil {
+                    lastErr = (e as NSError?)?.localizedDescription ?? "невідомо"
+                    store?.removeContentRuleList(forIdentifier: "monix-cosmetic") { _ in finish(false) }
+                } else { finish(true) }
+            }
+        }
         func attempt(_ i: Int) {
             guard i < attempts.count else { fail("WebKit не прийняв правила (net \(net.count), exc \(exc.count), cos \(cos.count)): " + lastErr); return }
             guard let d = try? JSONSerialization.data(withJSONObject: attempts[i]), let s = String(data: d, encoding: .utf8) else { return }
             store?.compileContentRuleList(forIdentifier: "monix-filters", encodedContentRuleList: s) { l, e in
                 if l == nil { lastErr = (e as NSError?)?.localizedDescription ?? "невідомо"; attempt(i + 1) }
-                else {
-                    let n = attempts[i].count
-                    UserDefaults.standard.set(n, forKey: "adblock.rules")
-                    UserDefaults.standard.set(converterVersion, forKey: "adblock.ver")
-                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "adblock.lastCheck.\(sources.count)")
-                    DispatchQueue.main.async { AdBlockProgress.shared.rules = n; AdBlockProgress.shared.compile = .done }
-                    setStatus("блокування: правила скомпільовано (спроба \(i + 1), net \(net.count), exc \(exc.count), cos \(cos.count)); діють після перезапуску")
-                }
+                else { compileCosmetic(attempts[i].count, i + 1) }
             }
         }
         attempt(0)
