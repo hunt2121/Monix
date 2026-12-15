@@ -204,7 +204,20 @@ enum WebScript {
     M.checkFocus = check;
   })();
   M.undo = function(){ document.execCommand('undo'); };
-  window.__monix = M;
+  // Координати від застосунку — у видимій області вебвʼю. Події сторінки (elementFromPoint, clientX/Y) рахуються від вікна розкладки.
+  // Якщо після зміни розміру вебвʼю (повний екран: панелі ховаються) visualViewport зсунуто (offsetTop/Left ≠ 0), видима й розкладкова
+  // системи розходяться; додаємо зсув, інакше вказівник «стоїть» вище/лівіше кнопки. Для iframe (повідомлення) зсув не потрібен.
+  var W = {};
+  Object.keys(M).forEach(function(k){
+    if (typeof M[k] !== 'function') return;
+    if (/^(move|click|mousedown|mouseup|scroll)$/.test(k)) {
+      W[k] = function(x, y){
+        var v = window.visualViewport, dx = v ? v.offsetLeft : 0, dy = v ? v.offsetTop : 0;
+        return M[k].apply(M, [x + dx, y + dy].concat([].slice.call(arguments, 2)));
+      };
+    } else W[k] = function(){ return M[k].apply(M, arguments); };
+  });
+  window.__monix = W;
 })();
 """#
 
