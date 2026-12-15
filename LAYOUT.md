@@ -125,6 +125,7 @@
 [var body] HStack { Text("Завантаження списків"); Spacer(); Text(listsText).foregroundStyle(.secondary) }
 [var body] VStack(alignment: .leading, spacing: 8) {
 [var body] HStack { Text("Компіляція правил"); Spacer(); Text(compileText).foregroundStyle(.secondary) }
+[var body] LabeledContent("Списки правил") { Text(listsSummary).lineLimit(1) }
 [var body] HStack { Text("Копіювати діагностику"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
 [var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
 [var body] .toolbarTitleDisplayMode(.inlineLarge)
@@ -132,6 +133,9 @@
 [func tileLabel] .frame(width: 30, height: 30)
 [func tileLabel] .offset(x: tile.shift.width, y: tile.shift.height)
 [func tileLabel] .frame(width: 30, height: 30)
+[var body] .navigationBarTitleDisplayMode(.inline)
+[func row] VStack(alignment: .leading, spacing: 2) {
+[func row] if l.always { Text("Завжди увімкнено").font(.caption).foregroundStyle(.secondary) }
 ```
 
 ## Файл: Monix/UI/TabsScreen.swift — Monix: вкладки

@@ -49,19 +49,29 @@ struct SettingsScreen: View {
                     LabeledContent { Text(model.externalInfo) } label: { tileLabel("Зараз", .current) }
                 }
                 Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack { Text("Завантаження списків"); Spacer(); Text(listsText).foregroundStyle(.secondary) }
-                        ProgressView(value: listsValue)
+                    Toggle("Блокування реклами", isOn: Binding(get: { ab.on }, set: { ab.setOn($0) }))
+                    if ab.on {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack { Text("Завантаження списків"); Spacer(); Text(listsText).foregroundStyle(.secondary) }
+                            ProgressView(value: listsValue)
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack { Text("Компіляція правил"); Spacer(); Text(compileText).foregroundStyle(.secondary) }
+                            if ab.compile == .running { ProgressView() } else { ProgressView(value: ab.compile == .done ? 1 : 0) }
+                        }
                     }
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack { Text("Компіляція правил"); Spacer(); Text(compileText).foregroundStyle(.secondary) }
-                        if ab.compile == .running { ProgressView() } else { ProgressView(value: ab.compile == .done ? 1 : 0) }
+                    LabeledContent("Правила") { Text(ab.on && ab.rules > 0 ? ab.rules.formatted() : "—") }
+                    if ab.on {
+                        NavigationLink {
+                            AdListsScreen()
+                        } label: {
+                            LabeledContent("Списки правил") { Text(listsSummary).lineLimit(1) }
+                        }
                     }
-                    LabeledContent("Правила") { Text(ab.rules > 0 ? ab.rules.formatted() : "—") }
                 } header: {
                     Text("Блокування реклами")
                 } footer: {
-                    Text("Нові правила починають діяти після перезапуску застосунку.")
+                    Text(ab.on ? "Нові правила й перемикання блокування діють після перезапуску застосунку." : "Правила не завантажуються й не діють. Перемикання діє після перезапуску.")
                 }
                 Section("Діагностика повного екрана") {
                     Toggle("Показувати діагностику", isOn: $showDiagnostics)
@@ -95,6 +105,10 @@ struct SettingsScreen: View {
     }
 
 
+    private var listsSummary: String {
+        let names = AdBlock.catalog.filter { ab.isOn($0) }.map(\.name)
+        return names.count > 2 ? "\(names[0]), \(names[1]) +\(names.count - 2)" : names.joined(separator: ", ")
+    }
     private var listsValue: Double {
         if ab.listsTotal == 0 { return ab.rules > 0 ? 1 : 0 }
         return Double(ab.listsLoaded) / Double(ab.listsTotal)
@@ -173,5 +187,39 @@ struct SettingsScreen: View {
             case .play: return [c(0x5CDC78), c(0x22A448)]
             }
         }
+    }
+}
+
+
+/// Окремий екран: які списки AdGuard завантажувати. Base завжди разом із блокуванням, решта на вибір.
+struct AdListsScreen: View {
+    @ObservedObject private var ab = AdBlockProgress.shared
+    @State private var confirmReset = false
+
+    var body: some View {
+        Form {
+            Section("Основні") { ForEach(AdBlock.catalog.filter { !$0.regional }) { row($0) } }
+            Section("Регіональні") { ForEach(AdBlock.catalog.filter { $0.regional }) { row($0) } }
+            Section {
+                Button("Скинути правила", role: .destructive) { confirmReset = true }
+            } footer: {
+                Text("Видаляє всі завантажені списки й скомпільовані правила та завантажує потрібні заново.")
+            }
+        }
+        .navigationTitle("Списки правил")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Скинути правила?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Скинути", role: .destructive) { ab.reset() }
+        }
+    }
+
+    private func row(_ l: AdBlock.List) -> some View {
+        Toggle(isOn: Binding(get: { ab.isOn(l) }, set: { ab.set(l.id, $0) })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(l.name)
+                if l.always { Text("Завжди увімкнено").font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+        .disabled(l.always)
     }
 }

@@ -16,21 +16,79 @@ final class AdBlockProgress: ObservableObject {
     @Published var compile: Compile
     @Published var rules: Int
     @Published var updating = false
+    /// Блокування увімкнено (за замовчуванням так). Якщо вимкнено: нічого не завантажується й не застосовується.
+    @Published var on: Bool
+    /// Ідентифікатори списків, які користувач увімкнув (крім Base, він завжди разом із блокуванням).
+    @Published var enabled: Set<String>
     private init() {
+        on = UserDefaults.standard.object(forKey: "adblock.on") as? Bool ?? true
+        enabled = Set(UserDefaults.standard.stringArray(forKey: "adblock.enabled") ?? [])
         let n = UserDefaults.standard.integer(forKey: "adblock.rules")
         rules = n
         compile = n > 0 ? .done : .idle
     }
+    func setOn(_ v: Bool) {
+        on = v
+        UserDefaults.standard.set(v, forKey: "adblock.on")
+        if !v { compile = .idle; listsTotal = 0; listsLoaded = 0 }
+        AdBlock.update(force: true)
+    }
+    func set(_ id: String, _ v: Bool) {
+        if v { enabled.insert(id) } else { enabled.remove(id) }
+        UserDefaults.standard.set(Array(enabled), forKey: "adblock.enabled")
+        AdBlock.update(force: true)
+    }
+    func isOn(_ l: AdBlock.List) -> Bool { l.always || enabled.contains(l.id) }
+    func reset() { AdBlock.reset() }
 }
 
 enum AdBlock {
     private static let own = "https://raw.githubusercontent.com/hunt2121/Monix/main/Monix/Resources/"
-    private static let sources: [(name: String, url: String)] = [
-        ("adguard-base", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_2_Base/filter.txt"),
-        ("adguard-annoyances", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_14_Annoyances/filter.txt"),
-        ("adguard-ru", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_1_Russian/filter.txt"),
-        ("adguard-uk", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_23_Ukrainian/filter.txt"),
+    struct List: Identifiable {
+        let id: String, name: String, folder: String, regional: Bool
+        var always: Bool { id == "adguard-base" }
+        var url: String { "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/\(folder)/filter.txt" }
+    }
+    /// Усі списки AdGuard, які можна вмикати. Base завжди разом із блокуванням.
+    static let catalog: [List] = [
+        List(id: "adguard-base", name: "Base", folder: "filter_2_Base", regional: false),
+        List(id: "adguard-tracking", name: "Tracking Protection", folder: "filter_3_Spyware", regional: false),
+        List(id: "adguard-social", name: "Social Media", folder: "filter_4_Social", regional: false),
+        List(id: "adguard-annoyances", name: "Annoyances", folder: "filter_14_Annoyances", regional: false),
+        List(id: "adguard-mobile", name: "Mobile Ads", folder: "filter_11_Mobile", regional: false),
+        List(id: "adguard-experimental", name: "Experimental", folder: "filter_5_Experimental", regional: false),
+        List(id: "adguard-uk", name: "Ukrainian", folder: "filter_23_Ukrainian", regional: true),
+        List(id: "adguard-ru", name: "Russian", folder: "filter_1_Russian", regional: true),
+        List(id: "adguard-de", name: "German", folder: "filter_6_German", regional: true),
+        List(id: "adguard-fr", name: "French", folder: "filter_16_French", regional: true),
+        List(id: "adguard-es", name: "Spanish / Portuguese", folder: "filter_9_Spanish", regional: true),
+        List(id: "adguard-nl", name: "Dutch", folder: "filter_8_Dutch", regional: true),
+        List(id: "adguard-tr", name: "Turkish", folder: "filter_13_Turkish", regional: true),
+        List(id: "adguard-ja", name: "Japanese", folder: "filter_7_Japanese", regional: true),
+        List(id: "adguard-zh", name: "Chinese", folder: "filter_224_Chinese", regional: true),
     ]
+    static var isOn: Bool { UserDefaults.standard.object(forKey: "adblock.on") as? Bool ?? true }
+    /// Списки, що зараз потрібні: порожньо, якщо блокування вимкнено.
+    private static var sources: [(name: String, url: String)] {
+        guard isOn else { return [] }
+        let en = Set(UserDefaults.standard.stringArray(forKey: "adblock.enabled") ?? [])
+        return catalog.filter { $0.always || en.contains($0.id) }.map { ($0.id, $0.url) }
+    }
+    private static var signature: String { sources.map(\.name).joined(separator: ",") }
+
+    /// Скидання: видаляє всі завантажені списки й скомпільовані правила та завантажує потрібні заново.
+    static func reset() {
+        q.async {
+            if let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path) {
+                for f in files where f.hasSuffix(".txt") || f == "scriptlets.json" { try? FileManager.default.removeItem(at: dir.appendingPathComponent(f)) }
+            }
+            for id in ["monix-filters", "monix-cosmetic"] { WKContentRuleListStore.default()?.removeContentRuleList(forIdentifier: id) { _ in } }
+            UserDefaults.standard.set(0, forKey: "adblock.rules")
+            UserDefaults.standard.removeObject(forKey: "adblock.sig")
+            DispatchQueue.main.async { AdBlockProgress.shared.rules = 0; AdBlockProgress.shared.compile = .idle }
+            update(force: true)
+        }
+    }
     private static let converterVersion = 9
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
@@ -49,7 +107,7 @@ enum AdBlock {
 
 
     /// Рушій скриптлетів із даними зі списків: `window.__mxSL = [...]` + код рушія.
-    static var scriptlets: String { "window.__mxSL=" + (cached("scriptlets.json") ?? "[]") + ";\n" + resource("adblock-engine", "js") }
+    static var scriptlets: String { !isOn ? "" : "window.__mxSL=" + (cached("scriptlets.json") ?? "[]") + ";\n" + resource("adblock-engine", "js") }
 
     // MARK: правила WebKit
     private static var lists: [WKContentRuleList] = []
@@ -63,6 +121,7 @@ enum AdBlock {
         var pending = 2
         func done() { pending -= 1; if pending == 0 { loaded = true; NotificationCenter.default.post(name: ready, object: nil) } }
         // Великий список, зібраний із завантажених фільтрів (вже скомпільований раніше).
+        guard isOn else { pending = 1; done(); update(); return }
         store?.lookUpContentRuleList(forIdentifier: "monix-filters") { l, _ in
             DispatchQueue.main.async { if let l { lists.append(l) }; done() }
         }
@@ -94,10 +153,13 @@ enum AdBlock {
     // MARK: оновлення
     static func update(force: Bool = false) {
         // Ключ залежить від кількості списків: після додавання нового списку (RU AdList) перевірка не чекає 6 годин.
-        let key = "adblock.lastCheck.\(sources.count)"
+        let key = "adblock.lastCheck"
+        let sigOK = UserDefaults.standard.string(forKey: "adblock.sig") == signature
+        let sig = signature
         // Версія перетворювача: після зміни (ліміт правил) списки перебудовуються одразу, а не через 6 годин.
         let verOK = UserDefaults.standard.integer(forKey: "adblock.ver") == converterVersion
-        if !force, verOK, UserDefaults.standard.integer(forKey: "adblock.rules") > 0, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
+        if sources.isEmpty { cleanupObsolete(); return }
+        if !force, verOK, sigOK, UserDefaults.standard.integer(forKey: "adblock.rules") > 0, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: key) < checkInterval { return }
         let pg = AdBlockProgress.shared
         DispatchQueue.main.async { pg.updating = true; pg.listsTotal = sources.count; pg.listsLoaded = 0 }
         q.async {
@@ -131,11 +193,11 @@ enum AdBlock {
             setStatus("блокування: завантажено " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", "))
             if inputs.isEmpty { setStatus("блокування: немає жодного списку (завантажено: " + sources.filter { got[$0.name] != nil }.map(\.name).joined(separator: ", ") + "); перевірте мережу"); DispatchQueue.main.async { pg.compile = .failed }; return }
             // Якщо скомпільованих правил ще немає, будуємо їх навіть коли списки не змінились.
-            guard changed || !verOK || cached("scriptlets.json") == nil || UserDefaults.standard.integer(forKey: "adblock.rules") == 0 else {
+            guard changed || !verOK || !sigOK || cached("scriptlets.json") == nil || UserDefaults.standard.integer(forKey: "adblock.rules") == 0 else {
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: key); return
             }
             DispatchQueue.main.async { pg.compile = .running }
-            build(inputs)
+            build(inputs, sig)
         }
     }
 
@@ -163,7 +225,7 @@ enum AdBlock {
     }
 
     /// Перетворення списків (JavaScriptCore) → правила WebKit + скриптлети.
-    private static func build(_ inputs: [[String: String]]) {
+    private static func build(_ inputs: [[String: String]], _ sig: String) {
         var jsError = ""
         func fail(_ why: String) { setStatus("блокування: " + why); DispatchQueue.main.async { AdBlockProgress.shared.compile = .failed } }
         guard let ctx = JSContext() else { fail("немає JavaScriptCore"); return }
@@ -184,7 +246,8 @@ enum AdBlock {
                 let n = filtersCount + (cosOK ? cos.count : 0)
                 UserDefaults.standard.set(n, forKey: "adblock.rules")
                 UserDefaults.standard.set(converterVersion, forKey: "adblock.ver")
-                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "adblock.lastCheck.\(sources.count)")
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "adblock.lastCheck")
+                UserDefaults.standard.set(sig, forKey: "adblock.sig")
                 DispatchQueue.main.async { AdBlockProgress.shared.rules = n; AdBlockProgress.shared.compile = .done }
                 setStatus("блокування: правила скомпільовано (спроба \(attemptNo), net \(net.count), exc \(exc.count), cos \(cos.count)\(cosOK ? "" : ", косметичні не прийнято: " + lastErr)); діють після перезапуску")
             }
