@@ -48,7 +48,7 @@ struct TrackpadCard: View {
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         // тонкий обідок, світліший угорі (як поле вводу в Claude)
         .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .strokeBorder(LinearGradient(colors: [Color(white: 74 / 255), Color(white: 30 / 255)], startPoint: .top, endPoint: .bottom), lineWidth: 0.9))
+            .strokeBorder(Theme.cardEdge, lineWidth: 0.9))
     }
 
     @ViewBuilder private var overlay: some View {
@@ -78,8 +78,8 @@ struct TrackpadCard: View {
         HStack(spacing: 18) {
             Text(icon).font(.system(size: 26)).grayscale(1).opacity(0.6).frame(width: 34).offset(y: 1.3)
             VStack(alignment: .leading, spacing: 1) {
-                Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(white: 140 / 255))
-                Text(b).font(.system(size: 15)).foregroundStyle(Color(white: 105 / 255))
+                Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.hintTitle)
+                Text(b).font(.system(size: 15)).foregroundStyle(Theme.hintBody)
             }
         }
     }
@@ -102,11 +102,11 @@ struct ClickRow: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             model.monitor.click(at: model.cursor.pos, button: b)
         } label: {
-            Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 245 / 255))
+            Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(NoPressStyle())
-        .background(Color.black, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Theme.clickFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 

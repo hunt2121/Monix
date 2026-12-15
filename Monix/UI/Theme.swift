@@ -1,10 +1,28 @@
 import SwiftUI
 
 enum Theme {
-    static let card = Color(white: 28 / 255)
-    static let raised = Color(white: 42 / 255)
-    static let dim = Color(white: 156 / 255)
-    static let faint = Color(white: 129 / 255)
+    /// Пара темна/світла (світла — стандартні кольори iOS, як у BandFace).
+    private static func pair(_ dark: UIColor, _ light: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+    private static func w(_ v: CGFloat, _ a: CGFloat = 1) -> UIColor { UIColor(white: v / 255, alpha: a) }
+    static let page = pair(.black, UIColor(red: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1))
+    static let card = pair(w(28), .white)
+    static let raised = pair(w(42), w(229))
+    static let dim = pair(w(156), UIColor(red: 142 / 255, green: 142 / 255, blue: 147 / 255, alpha: 1))
+    static let faint = pair(w(129), UIColor(red: 99 / 255, green: 99 / 255, blue: 102 / 255, alpha: 1))
+    /// Основний колір значків і написів (білий у темній, чорний у світлій).
+    static let ink = pair(.white, .black)
+    /// Заливка кнопок «Клік» усередині картки трекпада.
+    static let clickFill = pair(.black, UIColor(red: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1))
+    static let hintTitle = pair(w(140), UIColor(red: 142 / 255, green: 142 / 255, blue: 147 / 255, alpha: 1))
+    static let hintBody = pair(w(105), UIColor(red: 174 / 255, green: 174 / 255, blue: 178 / 255, alpha: 1))
+    /// Тонка рамка скла/капсул: світла на темному, сіра на світлому.
+    /// Обідок картки трекпада: у темній світліший угорі (як поле вводу в Claude), у світлій сірий.
+    static let cardEdge = LinearGradient(colors: [pairEdgeTop, pairEdgeBottom], startPoint: .top, endPoint: .bottom)
+    private static let pairEdgeTop = pair(w(74), UIColor(red: 216 / 255, green: 216 / 255, blue: 221 / 255, alpha: 1))
+    private static let pairEdgeBottom = pair(w(30), UIColor(red: 216 / 255, green: 216 / 255, blue: 221 / 255, alpha: 1))
+    static let glassEdge = pair(UIColor.white.withAlphaComponent(0.18), UIColor(red: 216 / 255, green: 216 / 255, blue: 221 / 255, alpha: 1))
     static let hair = Color(uiColor: .separator)
     static let blue = Color(uiColor: .systemBlue)
     static let green = Color(uiColor: .systemGreen)
@@ -26,10 +44,10 @@ struct GlassModifier<S: Shape>: ViewModifier {
         if #available(iOS 26.0, *), on {
             content.glassEffect(.regular.interactive(), in: shape)
         } else {
-            content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+            content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Theme.glassEdge, lineWidth: 0.8))
         }
         #else
-        content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+        content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Theme.glassEdge, lineWidth: 0.8))
         #endif
     }
 }
@@ -66,14 +84,14 @@ struct ProminentCapsule<Content: View>: View {
 
 /// Іконка вкладок (однакова на iPhone і на моніторі).
 struct TabsGlyph: View {
-    var color: Color = .white
+    var color: Color = Theme.ink
     var u: CGFloat = 1
     var body: some View { MXIcon(kind: .tabs, color: color, u: u).frame(width: 26 * u, height: 26 * u) }
 }
 
 /// Іконка меню сторінки в адресному рядку.
 struct PageMenuGlyph: View {
-    var color: Color = .white
+    var color: Color = Theme.ink
     var body: some View { MXIcon(kind: .pageMenu, color: color) }
 }
 

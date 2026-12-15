@@ -15,7 +15,7 @@
 
 ```
 [var body] HStack(spacing: 11.44) {
-[var body] MXIcon(kind: .display, color: .white, u: 0.68).frame(width: 24 * 0.68)
+[var body] MXIcon(kind: .display, color: connected ? .white : Theme.ink, u: 0.68).frame(width: 24 * 0.68)
 [var body] Text(connected ? "Підключено" : "Відключено").font(.system(size: 17, weight: .semibold))
 [var body] HStack(spacing: Theme.gap) {
 [var body] HStack(spacing: 0) {
@@ -23,7 +23,7 @@
 [var body] .font(.system(size: 18, weight: .medium))
 [var body] .lineLimit(1).frame(maxWidth: .infinity)
 [var body] }.buttonStyle(.plain)
-[var body] MXIcon(kind: .reload, color: .white).frame(width: 52, height: height)
+[var body] MXIcon(kind: .reload, color: Theme.ink).frame(width: 52, height: height)
 [var body] }.buttonStyle(.plain)
 [var body] .frame(height: height).glass(in: Capsule())
 [var body] .frame(height: height)
@@ -54,7 +54,7 @@
 [var body] .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
 [var body] .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
 [var body] .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-[var body] .strokeBorder(LinearGradient(colors: [Color(white: 74 / 255), Color(white: 30 / 255)], startPoint: .top, endPoint: .bottom), lineWidth: 0.9))
+[var body] .strokeBorder(Theme.cardEdge, lineWidth: 0.9))
 [var body] Text("Трекпад").font(.system(size: 14)).foregroundStyle(Theme.faint)
 [var body] VStack(spacing: 8) {
 [var body] Text("Підключіть монітор").font(.system(size: 19, weight: .bold))
@@ -65,15 +65,15 @@
 [func hint] HStack(spacing: 18) {
 [func hint] Text(icon).font(.system(size: 26)).grayscale(1).opacity(0.6).frame(width: 34).offset(y: 1.3)
 [func hint] VStack(alignment: .leading, spacing: 1) {
-[func hint] Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(white: 140 / 255))
-[func hint] Text(b).font(.system(size: 15)).foregroundStyle(Color(white: 105 / 255))
+[func hint] Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.hintTitle)
+[func hint] Text(b).font(.system(size: 15)).foregroundStyle(Theme.hintBody)
 [var body] HStack(spacing: 8) {
 [var body] .padding(8)
 [var body] .frame(height: height + 16)
-[func button] Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 245 / 255))
+[func button] Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
 [func button] .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
 [func button] .buttonStyle(NoPressStyle())
-[func button] .background(Color.black, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+[func button] .background(Theme.clickFill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 ```
 
 ## Файл: Monix/UI/Icons.swift — Monix: значки (геометрія)
@@ -106,7 +106,7 @@
 [var body] Text("ПРОПОЗИЦІЇ").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.dim).padding(.leading, 16)
 [var body] VStack(spacing: 0) {
 [var body] if i > 0 { Divider().padding(.leading, 16) }
-[var body] Text(r.title).font(.system(size: 15)).foregroundStyle(r.blue ? Theme.blue : .white).lineLimit(1)
+[var body] Text(r.title).font(.system(size: 15)).foregroundStyle(r.blue ? Theme.blue : Theme.ink).lineLimit(1)
 [var body] Spacer()
 [var body] if !r.side.isEmpty { Text(r.side).font(.system(size: 13)).foregroundStyle(Theme.dim) }
 [var body] .padding(.horizontal, 16).frame(height: 44).contentShape(Rectangle())
@@ -175,8 +175,8 @@
 Статус: 🔒
 
 ```
-[func body] content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
-[func body] content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+[func body] content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Theme.glassEdge, lineWidth: 0.8))
+[func body] content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Theme.glassEdge, lineWidth: 0.8))
 [var body] Button(action: action) { content().frame(width: size, height: size).contentShape(Circle()) }
 [var body] .buttonStyle(.plain)
 [var body] content().frame(height: height).padding(.horizontal, 18)

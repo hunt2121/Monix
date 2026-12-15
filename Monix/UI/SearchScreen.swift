@@ -40,7 +40,7 @@ struct SearchScreen: View {
                             if i > 0 { Divider().padding(.leading, 16) }
                             Button { commit(r) } label: {
                                 HStack {
-                                    Text(r.title).font(.system(size: 15)).foregroundStyle(r.blue ? Theme.blue : .white).lineLimit(1)
+                                    Text(r.title).font(.system(size: 15)).foregroundStyle(r.blue ? Theme.blue : Theme.ink).lineLimit(1)
                                     Spacer()
                                     if !r.side.isEmpty { Text(r.side).font(.system(size: 13)).foregroundStyle(Theme.dim) }
                                 }
@@ -61,7 +61,7 @@ struct SearchScreen: View {
                 }
                 .padding(.horizontal, 16).frame(height: 48).glass(in: Capsule())
                 GlassCircleButton(size: 48, action: { model.route = .control }) {
-                    MXIcon(kind: .close, color: .white)
+                    MXIcon(kind: .close, color: Theme.ink)
                 }
             }
             .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)

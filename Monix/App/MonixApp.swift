@@ -3,12 +3,13 @@ import SwiftUI
 @main
 struct MonixApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @AppStorage("monitorTheme") private var theme = "system"
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .modifier(AppEnvironment())
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(theme == "light" ? .light : (theme == "dark" ? .dark : nil))
                 .modifier(ExternalMonitorModifier())
         }
     }
@@ -27,7 +28,7 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Theme.page.ignoresSafeArea()
             switch model.route {
             case .control: ControlScreen()
             case .search: SearchScreen()
