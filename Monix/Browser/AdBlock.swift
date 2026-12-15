@@ -26,20 +26,16 @@ final class AdBlockProgress: ObservableObject {
 enum AdBlock {
     private static let own = "https://raw.githubusercontent.com/hunt2121/Monix/main/Monix/Resources/"
     private static let sources: [(name: String, url: String)] = [
-        ("easylist", "https://easylist.to/easylist/easylist.txt"),
-        ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
-        ("adguard-ru", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_1_Russian/filter.txt"),
-        ("adguard-uk", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_23_Ukrainian/filter.txt"),
-        ("easylist-de", "https://easylist-downloads.adblockplus.org/easylistgermany.txt"),
-        ("easylist-it", "https://easylist-downloads.adblockplus.org/easylistitaly.txt"),
-        ("easylist-es", "https://easylist-downloads.adblockplus.org/easylistspanish.txt"),
-        ("easylist-nl", "https://easylist-downloads.adblockplus.org/easylistdutch.txt"),
-        ("easylist-fr", "https://easylist-downloads.adblockplus.org/liste_fr.txt"),
-        ("easylist-pl", "https://easylist-downloads.adblockplus.org/easylistpolish.txt"),
         ("adguard-base", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_2_Base/filter.txt"),
         ("adguard-annoyances", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_14_Annoyances/filter.txt"),
+        ("adguard-ru", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_1_Russian/filter.txt"),
+        ("adguard-uk", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_23_Ukrainian/filter.txt"),
+        ("adguard-de", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_6_German/filter.txt"),
+        ("adguard-fr", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_16_French/filter.txt"),
+        ("adguard-es", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_9_Spanish/filter.txt"),
+        ("adguard-nl", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_8_Dutch/filter.txt"),
     ]
-    private static let converterVersion = 7
+    private static let converterVersion = 8
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
