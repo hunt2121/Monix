@@ -10,26 +10,19 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     @Published var progress: Double = 0
     @Published var canGoBack = false
     @Published var canGoForward = false
-    /// Мініатюра вкладки в стисненому вигляді (JPEG ≤ 100 КБ). У памʼяті лише ці байти; картинка розпаковується, коли її малюють.
+    /// Мініатюра вкладки в стисненому вигляді (JPEG 960 px, зазвичай 80–200 КБ). У памʼяті лише ці байти;
+    /// картинка розпаковується, коли її малюють, і одразу звільняється.
     @Published private(set) var thumbData: Data?
     var thumbnail: UIImage? { thumbData.flatMap { UIImage(data: $0) } }
-    static let thumbBudget = 100_000
     /// Вкладку закрито: знімок видаляється одразу (на диск не пишеться).
     func dropThumbnail() { thumbData = nil }
 
-    /// Стискає знімок до бюджету: спершу якість 0,75→0,3 при ширині 640, потім менша ширина (480, 360, 240).
+    /// JPEG якості 0,75 при ширині 960 px, оцінка розміру пікселів: знімок 1× без зайвого масштабу.
     private static func compress(_ img: UIImage) -> Data? {
-        for width in [640.0, 480.0, 360.0, 240.0] {
-            let w = min(width, img.size.width), h = img.size.height * w / img.size.width
-            let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
-            let small = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: fmt).image { _ in img.draw(in: CGRect(x: 0, y: 0, width: w, height: h)) }
-            var q: CGFloat = 0.75
-            while q >= 0.3 {
-                if let d = small.jpegData(compressionQuality: q), d.count <= thumbBudget { return d }
-                q -= 0.15
-            }
-        }
-        return nil
+        let w = min(960.0, img.size.width), h = img.size.height * w / img.size.width
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
+        let small = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: fmt).image { _ in img.draw(in: CGRect(x: 0, y: 0, width: w, height: h)) }
+        return small.jpegData(compressionQuality: 0.75)
     }
     var onNewTab: ((URLRequest) -> Void)?
     var onCommit: ((BrowserTab) -> Void)?
