@@ -155,15 +155,18 @@
 [var body] .padding(.horizontal, Theme.margin).padding(.top, 8)
 [func card] return VStack(spacing: 0) {
 [func card] if let img = tab.thumbnail { Image(uiImage: img).resizable().scaledToFill() }
-[func card] .aspectRatio(16 / 9, contentMode: .fit).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 12)).padding(8)
-[func card] Text(tab.displayTitle).font(.system(size: 14, weight: .medium)).lineLimit(1)
-[func card] Spacer()
+[func card] .frame(maxWidth: .infinity).aspectRatio(1.7, contentMode: .fit).clipped()
+[func card] HStack(spacing: 8) {
+[func card] VStack(alignment: .leading, spacing: 2) {
+[func card] Text(tab.displayTitle).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+[func card] if !tab.host.isEmpty { Text(tab.host).font(.system(size: 11)).foregroundStyle(Theme.dim).lineLimit(1) }
+[func card] Spacer(minLength: 0)
 [func card] CloseMark().stroke(Theme.dim, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).frame(width: 8, height: 8)
-[func card] .frame(width: 24, height: 24).background(Self.chip, in: Circle())
-[func card] .frame(width: 32, height: 32).contentShape(Rectangle())
+[func card] .frame(width: 26, height: 26).background(Self.chip, in: Circle())
 [func card] }.buttonStyle(.plain)
-[func card] .padding(.leading, 12).padding(.trailing, 6).padding(.bottom, 6)
+[func card] .padding(.leading, 10).padding(.trailing, 8).frame(height: 50)
 [func card] .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+[func card] .clipShape(RoundedRectangle(cornerRadius: 20))
 [func card] .overlay(RoundedRectangle(cornerRadius: 20).stroke(sel ? Theme.blue : Theme.glassEdge, lineWidth: sel ? 2 : 1))
 ```
 
