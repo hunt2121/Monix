@@ -30,6 +30,11 @@ struct HitModifier: ViewModifier {
 /// Тема браузера на моніторі: «Системна» іде за темою системи, «Світла» і «Темна» — примусово.
 enum MonitorTheme {
     static func isLight(_ raw: String, _ phoneLight: Bool) -> Bool { raw == "light" || (raw != "dark" && phoneLight) }
+    /// Тема для сайтів (`prefers-color-scheme`): «Світла» і «Темна» — примусово, «Системна» — за темою iPhone.
+    static func webStyle() -> UIUserInterfaceStyle {
+        let raw = UserDefaults.standard.string(forKey: "monitorTheme") ?? "system"
+        return isLight(raw, PhoneStyle.shared.light) ? .light : .dark
+    }
 }
 
 /// Системна тема телефона (застосунок сам завжди темний, тому беремо стиль екрана iPhone, а не середовище SwiftUI).

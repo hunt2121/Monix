@@ -62,6 +62,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         w.uiDelegate = self
         w.allowsBackForwardNavigationGestures = false
         w.isOpaque = true
+        w.overrideUserInterfaceStyle = MonitorTheme.webStyle()
         w.scrollView.contentInsetAdjustmentBehavior = .never   // безпечна зона монітора (96 pt з боків) не стискає сторінку
         w.scrollView.isScrollEnabled = false   // прокрутка — лише курсором
         w.scrollView.bounces = false

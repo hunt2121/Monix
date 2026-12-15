@@ -15,6 +15,10 @@ final class BrowserStore: ObservableObject {
     init(settings: SettingsStore, favorites: FavoritesStore) {
         self.settings = settings; self.favorites = favorites
         newTab(open: false)
+        // Сайти бачать тему браузера: змінили «Тему» чи системну тему iPhone — оновлюємо всі вкладки
+        let applyTheme: () -> Void = { [weak self] in self?.tabs.forEach { $0.webView.overrideUserInterfaceStyle = MonitorTheme.webStyle() } }
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main).sink { _ in applyTheme() }.store(in: &bag)
+        PhoneStyle.shared.$light.dropFirst().receive(on: DispatchQueue.main).sink { _ in applyTheme() }.store(in: &bag)
         settings.$resolution.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] r in self?.tabs.forEach { $0.applyScreen(r.size) } }.store(in: &bag)
     }
 
