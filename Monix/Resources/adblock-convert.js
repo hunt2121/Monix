@@ -5,7 +5,7 @@
   var FLAGS = { cap_html_filtering:false, env_mv3:false, env_firefox:false, env_chromium:false, env_edge:false, env_safari:true, ext_ublock:true, ext_abp:false, cap_user_stylesheet:false, cap_ipaddress:false, cap_html_filtering_ext:false, adguard:false };
   var SL = { 'set':1,'set-constant':1,'json-prune':1,'json-prune-fetch-response':1,'json-prune-xhr-response':1,'trusted-replace-xhr-response':1,
     'trusted-replace-fetch-response':1,'trusted-rpfr':1,'nano-stb':1,'nano-setTimeout-booster':1,'nostif':1,'no-setTimeout-if':1,'setTimeout-defuser':1,
-    'aopr':1,'abort-on-property-read':1,'aopw':1,'abort-on-property-write':1 };
+    'aopr':1,'abort-on-property-read':1,'aopw':1,'abort-on-property-write':1,'remove-class':1 };
   var TYPES = { 'script':'script','image':'image','stylesheet':'style-sheet','css':'style-sheet','font':'font','media':'media','xmlhttprequest':'raw','xhr':'raw','object':'raw','other':'raw','ping':'raw','beacon':'raw' };
 
   function evalCond(c){
@@ -135,6 +135,13 @@
         // Косметичні фільтри й скриптлети.
         var m = line.match(/^([^#\/*$|@]*?)(##|#@#|#\?#|#\$#|#@\$#|#%#|#@%#)(.*)$/);
         if (m) {
+          // AdGuard: domains#%#//scriptlet('назва', 'арг', …): ті самі назви, що в uBO.
+          if (m[2] === '#%#' && m[3].indexOf("//scriptlet(") === 0 && m[3].slice(-1) === ')' && m[1]) {
+            var ag = splitArgs(m[3].slice(12, -1));
+            var dsg = domList(m[1]);
+            if (!SL[ag[0]] || dsg.some(function(d){ return d.indexOf('*') >= 0 || d.indexOf('/') >= 0; })) { st.skipped++; return; }
+            scriptlets.push({ d: dsg, a: ag }); st.sl++; return;
+          }
           if (m[2] !== '##') { st.skipped++; return; }
           var doms = m[1], body = m[3];
           if (body.indexOf('+js(') === 0 && body.slice(-1) === ')') {

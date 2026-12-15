@@ -176,6 +176,13 @@
     'nano-stb': function(a){ timerRules.push({ kind: 'boost', needle: needleFn(a[1]), delay: a[2] === undefined ? '' : a[2], boost: a[3] ? Number(a[3]) : 0.05 }); hookTimers(); },
     'nostif': function(a){ timerRules.push({ kind: 'block', needle: needleFn(a[1]), delay: a[2] === undefined ? '' : a[2] }); hookTimers(); },
     'aopr': function(a){ trap(window, a[1], function(o, k){ Object.defineProperty(o, k, { configurable: true, get: function(){ throw new ReferenceError('mx'); }, set: function(){} }); }); },
+    'remove-class': function(a){
+      var names = String(a[1] || '').split(/[\s|]+/).filter(Boolean), sel = a[2] || 'body'; if (!names.length) return;
+      function go(){ try { document.querySelectorAll(sel).forEach(function(el){ names.forEach(function(n){ if (el.classList.contains(n)) el.classList.remove(n); }); }); } catch(e){} }
+      var t = 0; function later(){ if (!t) t = setTimeout(function(){ t = 0; go(); }, 30); }
+      go();
+      try { new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true }); } catch(e){}
+    },
     'aopw': function(a){ trap(window, a[1], function(o, k){ var v = o[k]; Object.defineProperty(o, k, { configurable: true, get: function(){ return v; }, set: function(){ throw new ReferenceError('mx'); } }); }); }
   };
   impl['set-constant'] = impl['set']; impl['trusted-rpfr'] = impl['trusted-replace-fetch-response'];
