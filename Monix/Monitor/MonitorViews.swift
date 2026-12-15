@@ -2,10 +2,10 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: темна, 50 % непрозорості поверх матового скла.
+    /// Панель: чорна, 40 % непрозорості поверх матового скла (iOS 26+); суцільна на старіших.
     static var band: some View {
         // iOS 26+: прозора панель над сторінкою (Liquid Glass); iOS 17–25: суцільна, сторінка починається нижче неї.
-        ZStack { if BrowserTab.pageUnderBars { Rectangle().fill(.ultraThinMaterial) }; Color(red: 21 / 255, green: 21 / 255, blue: 24 / 255).opacity(BrowserTab.pageUnderBars ? 0.5 : 1) }
+        ZStack { if BrowserTab.pageUnderBars { Rectangle().fill(.ultraThinMaterial) }; Color.black.opacity(BrowserTab.pageUnderBars ? 0.4 : 1) }
     }
     static let barInk = Color(white: 0.95)
     static let barGrey = Color(white: 0.65)
