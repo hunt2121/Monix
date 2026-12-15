@@ -638,8 +638,27 @@ enum WebScript {
     for (var i = 0; i < IAB.length; i++) if (Math.abs(w - IAB[i][0]) <= 3 && Math.abs(h - IAB[i][1]) <= 3) return true;
     return false;
   }
+  // Місце під фонову картинку, яку заблокував блокувальник (реклама-«шпалери» зверху сторінки): подія error є й для фону,
+  // якщо завантажити ту саму адресу окремим Image. Порожній елемент із такою картинкою згортаємо разом з порожніми обгортками.
+  function sweepBg(){
+    try {
+      var all = document.querySelectorAll('div,section,header,aside,a,span,td'), n = 0;
+      for (var i = 0; i < all.length && n < 80; i++) {
+        var e = all[i]; if (e.__mxb || e.__mxc) continue;
+        var cs = getComputedStyle(e), bi = cs.backgroundImage;
+        if (!bi || bi === 'none') continue;
+        var m = bi.match(/url\(["']?(https?:[^"')]+)/); if (!m) continue;
+        e.__mxb = 1;
+        var r = e.getBoundingClientRect(); if (r.width < 100 || r.height < 40) continue;
+        if ((e.innerText || '').replace(/\s+/g,'').length > 0 || e.closest(PROT)) continue;
+        n++;
+        (function(el, u){ var im = new Image(); im.onerror = function(){ try { if (!el.__mxc && !hasContent(el)) collapseFrom(el); } catch(x){} }; im.src = u; })(e, m[1]);
+      }
+    } catch(x){}
+  }
   function sweep(){
     try {
+      sweepBg();
       sweepBlocked();
       watchFrames();
       var list = document.querySelectorAll('ins, div, section, aside, iframe, span, a, p, li, center, td');
@@ -680,6 +699,11 @@ enum WebScript {
       }
       out.sort(function(x, y){ return y.a - x.a; });
       var top = out.slice(0, 8).map(function(o){ return o.s; });
+      try {
+        var ch = [], te = document.elementFromPoint(Math.round(innerWidth / 2), 150), k = 0;
+        while (te && k < 6) { var rr = te.getBoundingClientRect(), cc = getComputedStyle(te); ch.push(nameOf(te) + ' ' + Math.round(rr.width) + 'x' + Math.round(rr.height) + ' y' + Math.round(rr.top) + (cc.backgroundImage !== 'none' ? ' bg=' + cc.backgroundImage.slice(0, 60) : '') + (parseFloat(cc.paddingTop) > 20 ? ' pt=' + cc.paddingTop : '') + (parseFloat(cc.marginTop) > 20 ? ' mt=' + cc.marginTop : '') + ' ' + cc.position); te = te.parentElement; k++; }
+        window.webkit.messageHandlers.mxvdiag.postMessage('Що зверху ' + location.host + ' (y=150): ' + ch.join(' < '));
+      } catch(x){}
       window.webkit.messageHandlers.mxvdiag.postMessage('Порожні блоки ' + location.host + ' (' + out.length + '): ' + (top.join(' | ') || 'нема'));
     } catch(x){}
   }
