@@ -2,10 +2,10 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: матеріал Apple (темний), 80 % (iOS 26+: під нею малюється сторінка); суцільний чорний на старіших.
+    /// Панель: iOS 26+ прозора (чорне розмиття малює скрипт у сторінці); суцільний чорний на старіших.
     static var band: some View {
         ZStack {
-            if BrowserTab.pageUnderBars { Rectangle().fill(.ultraThinMaterial).opacity(0.8) } else { Color.black }
+            if BrowserTab.pageUnderBars { Color.clear } else { Color.black }
         }
     }
     static let barInk = Color(white: 0.95)

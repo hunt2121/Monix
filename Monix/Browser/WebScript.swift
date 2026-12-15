@@ -694,7 +694,10 @@ enum WebScript {
   }
   function css(){
     var s = document.getElementById(STYLE);
-    if (!H) { if (s) s.remove(); return; }
+    var b = document.getElementById('mx-bar-blur');
+    if (!H) { if (s) s.remove(); if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'mx-bar-blur'; (document.documentElement).appendChild(b); }
+    b.style.cssText = 'position:fixed;top:0;left:0;right:0;height:' + H + 'px;z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2);margin:0;padding:0;border:0;transform:none';
     if (!s) { s = document.createElement('style'); s.id = STYLE; (document.head || document.documentElement).appendChild(s); }
     s.textContent = 'html{padding-top:' + H + 'px !important;scroll-padding-top:' + H + 'px !important;box-sizing:border-box !important}';
   }
@@ -710,7 +713,7 @@ enum WebScript {
   }
   function check(e){
     try {
-      if (!e || e.nodeType !== 1) return;
+      if (!e || e.nodeType !== 1 || e.id === 'mx-bar-blur') return;
       var cs = getComputedStyle(e), pos = cs.position;
       if (pos !== 'fixed' && pos !== 'sticky') { if (e.__mxk) unshift(e); return; }
       if (e.__mxk) { apply(e); return; }
