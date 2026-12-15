@@ -99,7 +99,7 @@ struct WebHost: UIViewRepresentable {
     func updateUIView(_ v: WKWebView, context: Context) {
         // Сторінка лежить під скляними панелями; фіксовані шапки сайтів ставляться нижче панелей (вʼюпорт зі зсувом).
         let i = UIEdgeInsets(top: topInset, left: 0, bottom: 0, right: 0)
-        if #available(iOS 15.4, *) { v.setMinimumViewportInset(i, maximumViewportInset: i) }
+        if #available(iOS 15.4, *), v.minimumViewportInset != i || v.maximumViewportInset != i { v.setMinimumViewportInset(i, maximumViewportInset: i) }
     }
 }
 
