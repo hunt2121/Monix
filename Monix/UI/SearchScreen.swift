@@ -66,8 +66,9 @@ struct SearchScreen: View {
             }
             .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
         }
-        .onAppear { text = ""; focused = true }
-        .onChange(of: text) { _, v in suggest(v) }
+        .onAppear { text = ""; model.searchText = ""; focused = true }
+        .onDisappear { model.searchText = "" }
+        .onChange(of: text) { _, v in model.searchText = v; suggest(v) }
     }
 
     private func commit(_ r: Row) {

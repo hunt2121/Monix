@@ -31,6 +31,8 @@ final class AppModel: ObservableObject {
     @Published var mods: Set<Modifier> = []
     @Published var externalConnected = false
     @Published var externalInfo = "—"
+    /// Текст, який набирають у пошуку на iPhone: показується в рядку адреси на моніторі.
+    @Published var searchText = ""
     /// Звіт останнього повного екрана (розміри елемента й вікна) для налагодження.
     @Published private var fsRaw = "Ще не було: розгорніть відео на весь екран"
     /// Звіт повного екрана; зверху рядок про клавіатуру (стан GCKeyboard і наш прапорець) для налагодження автовідкриття.

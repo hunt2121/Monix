@@ -123,7 +123,10 @@ struct MonitorToolbar: View {
                 Spacer()
             }.padding(.horizontal, 14)
             HStack(spacing: 8) {
-                if focus { Text("Пошук або адреса").foregroundStyle(MC.grey) }
+                if focus {
+                    if model.searchText.isEmpty { Text("Пошук або адреса").foregroundStyle(MC.grey) }
+                    else { Text(model.searchText).font(.system(size: 15, weight: .medium)).foregroundStyle(MC.ink).lineLimit(1).truncationMode(.head).padding(.horizontal, 20) }
+                }
                 else {
                     if tab.url != nil { Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(MC.grey) }
                     Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? MC.grey : MC.ink)
@@ -154,7 +157,6 @@ struct MonitorToolbar: View {
             }.padding(.horizontal, 14)
         }
         .frame(height: 60)
-        .overlay(alignment: .bottom) { if line { Rectangle().fill(MC.line).frame(height: 1) } }
     }
 
     private func capsule<C: View>(@ViewBuilder _ c: () -> C) -> some View {
