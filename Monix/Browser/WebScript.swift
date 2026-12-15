@@ -558,6 +558,8 @@ enum WebScript {
 (function(){
   if (window.__mxcol) return; window.__mxcol = true;
   var RX = /(^|[^a-z0-9])(ad|ads|adv|advert|advertis\w*|adsbygoogle|adsense|adfox|adwrap|banner|bnr|reklam\w*|reclam\w*|rsya|yandex[_-]?rtb|sponsor\w*|promo\w*|teaser|partner|gpt|dfp|leaderboard|billboard|mrec|skyscraper|adslot|ad-?slot|ad-?unit|ad-?container|ad-?block|ad-?box|ad-?place\w*|ad-?space|ad-?holder|banner-?place\w*|native-?ad|directadvert|adriver|yandex-?ad\w*|google-?ad\w*|dable|mgid|taboola|outbrain|relap|content-?ad)([^a-z0-9]|$)/i;
+  // Не чіпаємо відео й верхню панель/меню YouTube (там логотип і кнопки теж можуть здаватись «порожніми»).
+  var PROT = 'video,[data-mxfs],.html5-video-player,#movie_player,ytd-masthead,#masthead-container,ytd-guide-renderer,#guide,ytd-mini-guide-renderer,header,[role="banner"],[role="navigation"]';
   var done = [], logged = 0;
   function nameOf(e){ return e.tagName + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0,2).join('.') : ''); }
   function isAdLike(e){
@@ -574,6 +576,7 @@ enum WebScript {
       var tx = (e.innerText || e.textContent || '').replace(/\s+/g,' ').trim();
       if (tx.length > 0 && !/^(реклама|рекламa|advertisement|advertising|ad|ads|sponsored|спонсор\w*|партн[её]р\w*|реклама ×|закрити|close|×|✕)$/i.test(tx)) return true;
       if (e.querySelector('video,canvas,svg,input,textarea,select,button,audio,object,embed')) return true;
+      if (e.querySelector('[id*="logo" i],[class*="logo" i],[aria-label*="logo" i],[aria-label*="YouTube"]')) return true;
       var imgs = e.querySelectorAll('img');
       for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (im.complete && im.naturalWidth > 3 && im.naturalHeight > 3) return true; if (!im.complete && !im.__mxc) return true; }
       var fr = e.querySelectorAll('iframe');
@@ -609,7 +612,7 @@ enum WebScript {
     try {
       var best = null, p = el.parentElement, depth = 0;
       while (p && p !== document.body && p !== document.documentElement) {
-        if (p.closest('video,[data-mxfs],.html5-video-player,#movie_player')) break;
+        if (p.closest(PROT)) break;
         if (hasContent(p)) break;
         best = p; p = p.parentElement; depth++;
       }
@@ -651,7 +654,7 @@ enum WebScript {
           var r = e.getBoundingClientRect();
           if (!iabSize(r.width, r.height)) continue;
         }
-        if (e.closest('video,[data-mxfs],.html5-video-player,#movie_player')) continue;
+        if (e.closest(PROT)) continue;
         if (hasContent(e)) continue;
         collapseFrom(e);  // ховає порожній елемент і порожні обгортки (рамки навколо рекламного блока)
         if (logged < 12) { logged++; try { window.webkit.messageHandlers.mxvdiag.postMessage('Згорнуто порожнє місце реклами ' + location.host + ': ' + nameOf(e)); } catch(x){} }
