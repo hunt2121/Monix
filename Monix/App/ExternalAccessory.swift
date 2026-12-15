@@ -9,7 +9,6 @@ struct ExternalMonitorModifier: ViewModifier {
             content.sceneAccessory {
                 ExternalNonInteractiveAccessory {
                     GeometryReader { g in
-                        // Підгонка під сцену: на весь розмір сцени (ignoresSafeArea нижче), відступи безпечної зони не зменшують картинку.
                         MonitorRoot().modifier(AppEnvironment())
                             .onAppear { AppModel.shared.externalConnected = true; ExternalProbe.snapshot("підключення") }
                             .onChange(of: g.size, initial: true) { _, n in
@@ -19,7 +18,6 @@ struct ExternalMonitorModifier: ViewModifier {
                             }
                             .onDisappear { AppModel.shared.externalConnected = false; AppModel.shared.externalInfo = "—" }
                     }
-                    .ignoresSafeArea()
                 }
             }
         } else {
