@@ -102,7 +102,15 @@ struct WebHost: UIViewRepresentable {
     func updateUIView(_ v: WKWebView, context: Context) {
         // Сторінка лежить під скляними панелями; фіксовані шапки сайтів ставляться нижче панелей (вʼюпорт зі зсувом).
         let i = UIEdgeInsets(top: topInset, left: 0, bottom: 0, right: 0)
-        if #available(iOS 26.0, *) { if v.obscuredContentInsets != i { v.obscuredContentInsets = i } }
+        // Вміст заходить під панель через відступ прокрутки вебвʼю (так WebKit сам опускає фіксовані шапки нижче панелі).
+        let sv = v.scrollView
+        if sv.contentInsetAdjustmentBehavior != .never { sv.contentInsetAdjustmentBehavior = .never }
+        if sv.contentInset != i {
+            sv.contentInset = i
+            sv.scrollIndicatorInsets = i
+            sv.clipsToBounds = false
+            if sv.contentOffset.y > -i.top - 0.5 && sv.contentOffset.y <= 0 { sv.contentOffset = CGPoint(x: 0, y: -i.top) }
+        }
     }
 }
 
