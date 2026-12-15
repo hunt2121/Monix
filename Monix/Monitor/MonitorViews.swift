@@ -266,7 +266,7 @@ struct LeftSidebar: View {
         }
         .padding(14)
         .frame(width: 290).frame(maxHeight: .infinity, alignment: .top)
-        .darkCapsule(in: RoundedRectangle(cornerRadius: 26))
+        .lightCapsule(in: RoundedRectangle(cornerRadius: 26), edge: BarPalette.light.edge)
         .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
     }
     private func header(_ t: String) -> some View {
