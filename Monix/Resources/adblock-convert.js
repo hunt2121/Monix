@@ -112,7 +112,7 @@
   }
 
   var BAD_PSEUDO = /:(has-text|-abp-|xpath|matches-|upward|remove|style|watch-attr|min-text|others|nth-ancestor|contains|if|if-not|not-selector)/;
-  var SAFE_SEL = /^[#.a-zA-Z0-9_\-\[\]="'~^$*|:,>+ ()\/\\%@!]+$/;
+  var SAFE_SEL = /^[#.a-zA-Z0-9_\-\[\]="'~^$*|:,>+ ()\/\\%@!;]+$/;
   function okSelector(s){
     if (!s || s.length > 300 || !SAFE_SEL.test(s) || BAD_PSEUDO.test(s)) return false;
     var m = s.match(/:[a-z-]+/g) || [];
