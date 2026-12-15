@@ -133,6 +133,12 @@
 [var body] HStack { Text("Копіювати діагностику"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
 [var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
 [var body] .toolbarTitleDisplayMode(.inlineLarge)
+[var body] RoundedRectangle(cornerRadius: 8, style: .continuous)
+[var body] Circle().strokeBorder(Color.white, lineWidth: 2)
+[var body] Circle().fill(Color.white).frame(width: 11.6, height: 11.6)
+[var body] .mask(HStack(spacing: 0) { Rectangle(); Color.clear })
+[var body] }.frame(width: 20, height: 20)
+[var body] .frame(width: 30, height: 30)
 [func tileLabel] let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
 [func tileLabel] .frame(width: 30, height: 30)
 [func tileLabel] .offset(x: tile.shift.width, y: tile.shift.height)

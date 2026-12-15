@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @State private var copied = false
     @AppStorage("showDiagnostics") private var showDiagnostics = false
     @AppStorage("liquidGlass") private var liquidGlass = true
+    @AppStorage("monitorTheme") private var monitorTheme = "system"
     @AppStorage("trackpadHints") private var trackpadHints = true
 
     var body: some View {
@@ -38,11 +39,16 @@ struct SettingsScreen: View {
                     } label: { tileLabel("Домашня сторінка", .home) }.pickerStyle(.menu)
                 }
                 Section {
+                    Picker(selection: $monitorTheme) {
+                        Text("Системна").tag("system")
+                        Text("Світла").tag("light")
+                        Text("Темна").tag("dark")
+                    } label: { themeLabel }.pickerStyle(.menu)
                     Toggle("Liquid Glass", isOn: $liquidGlass)
                 } header: {
                     Text("Вигляд")
                 } footer: {
-                    Text("Вимкнено: кнопки й панелі без скла, плоскі напівпрозорі. Діє в усьому застосунку.")
+                    Text("Тема — для браузера на моніторі (він завжди без скла). Liquid Glass вимкнено: кнопки й панелі на телефоні без скла, плоскі напівпрозорі.")
                 }
                 Section("Зовнішній екран") {
                     Picker(selection: $s.resolution) {
@@ -133,6 +139,24 @@ struct SettingsScreen: View {
             Button(role: .confirm) { model.route = .control }
         } else {
             Button { model.route = .control } label: { Image(systemName: "checkmark") }
+        }
+    }
+
+    /// Плитка «Тема», як у BandFace: помаранчева, коло з залитою лівою половиною.
+    private var themeLabel: some View {
+        Label {
+            Text("Тема")
+        } icon: {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(red: 0xFC / 255, green: 0xBB / 255, blue: 0x30 / 255), Color(red: 0xF8 / 255, green: 0x90 / 255, blue: 0x04 / 255)], startPoint: .top, endPoint: .bottom))
+                ZStack {
+                    Circle().strokeBorder(Color.white, lineWidth: 2)
+                    Circle().fill(Color.white).frame(width: 11.6, height: 11.6)
+                        .mask(HStack(spacing: 0) { Rectangle(); Color.clear })
+                }.frame(width: 20, height: 20)
+            }
+            .frame(width: 30, height: 30)
         }
     }
 

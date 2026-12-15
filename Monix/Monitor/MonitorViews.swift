@@ -30,6 +30,11 @@ struct HitModifier: ViewModifier {
         })
     }
 }
+/// Тема браузера на моніторі: «Системна» іде за темою системи, «Світла» і «Темна» — примусово.
+enum MonitorTheme {
+    static func isLight(_ raw: String, _ scheme: ColorScheme) -> Bool { raw == "light" || (raw != "dark" && scheme == .light) }
+}
+
 /// Кольори панелі браузера на моніторі: темна (як було) і світла (панель #D3D3D7, білі капсули; вибір автора).
 struct BarPalette {
     let band: Color, ink: Color, grey: Color, divider: Color, hi: Color, tabOn: Color, tabOff: Color, edge: Color
@@ -42,7 +47,11 @@ struct BarPalette {
 
 extension View {
     @ViewBuilder fileprivate func barCapsule(light: Bool, edge: Color) -> some View {
-        if light { lightCapsule(in: Capsule(), edge: edge) } else { glass(in: Capsule()) }
+        if light { lightCapsule(in: Capsule(), edge: edge) } else { darkCapsule(in: Capsule()) }
+    }
+    /// Темна тема: плоска капсула (45,45,46) з рамкою 1 px (60,60,61), без Liquid Glass.
+    fileprivate func darkCapsule<S: InsettableShape>(in shape: S) -> some View {
+        background(shape.fill(Color(red: 45 / 255, green: 45 / 255, blue: 46 / 255))).overlay(shape.strokeBorder(Color(red: 60 / 255, green: 60 / 255, blue: 61 / 255), lineWidth: 1))
     }
     /// Світла тема: біла капсула з рамкою 1 px (без Liquid Glass і без матеріалу).
     fileprivate func lightCapsule<S: InsettableShape>(in shape: S, edge: Color) -> some View {
@@ -118,7 +127,9 @@ struct WebHost: UIViewRepresentable {
 }
 
 struct MonitorToolbar: View {
-    @AppStorage("monitorLight") private var light = false
+    @AppStorage("monitorTheme") private var theme = "system"
+    @Environment(\.colorScheme) private var scheme
+    private var light: Bool { MonitorTheme.isLight(theme, scheme) }
     private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var browser: BrowserStore
@@ -193,7 +204,9 @@ struct MonitorToolbar: View {
 }
 
 struct MonitorTabStrip: View {
-    @AppStorage("monitorLight") private var light = false
+    @AppStorage("monitorTheme") private var theme = "system"
+    @Environment(\.colorScheme) private var scheme
+    private var light: Bool { MonitorTheme.isLight(theme, scheme) }
     @EnvironmentObject var browser: BrowserStore
     var body: some View {
         HStack(spacing: 8) {
@@ -209,7 +222,9 @@ struct MonitorTabStrip: View {
 }
 
 struct TabStripItem: View {
-    @AppStorage("monitorLight") private var light = false
+    @AppStorage("monitorTheme") private var theme = "system"
+    @Environment(\.colorScheme) private var scheme
+    private var light: Bool { MonitorTheme.isLight(theme, scheme) }
     private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var browser: BrowserStore
     @ObservedObject var tab: BrowserTab
@@ -251,7 +266,7 @@ struct LeftSidebar: View {
         }
         .padding(14)
         .frame(width: 290).frame(maxHeight: .infinity, alignment: .top)
-        .glass(in: RoundedRectangle(cornerRadius: 26))
+        .darkCapsule(in: RoundedRectangle(cornerRadius: 26))
         .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
     }
     private func header(_ t: String) -> some View {
