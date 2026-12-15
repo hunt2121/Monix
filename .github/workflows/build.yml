@@ -27,6 +27,11 @@ jobs:
         run: |
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Monix.app Payload/
           zip -qry Monix.ipa Payload
+      - name: Перевірка ліцензії (у збірці немає списків AdGuard)
+        run: |
+          if grep -rIl -E "^! (Title|Checksum|Homepage):.*(AdGuard|Adguard)|^! Diff-Path" Payload; then echo "У IPA знайдено файл зі списком фільтрів"; exit 1; fi
+          if find Payload -iname "filter*.txt" -o -iname "adguard*" | grep .; then echo "У IPA знайдено файл списку"; exit 1; fi
+          echo "Списків у збірці немає"
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
