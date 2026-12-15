@@ -8,6 +8,8 @@ struct Favorite: Identifiable, Codable, Equatable {
     var url: String
     /// Показувати значок сайту замість літери (nil = літера).
     var siteIcon: Bool? = nil
+    /// Закріплена на панелі закладок під адресним рядком (nil = ні).
+    var pinned: Bool? = nil
     var swiftColor: Color { Color(red: color[0], green: color[1], blue: color[2]) }
 }
 
@@ -102,6 +104,16 @@ final class FavoritesStore: ObservableObject {
         if history.count > 300 { history.removeLast(history.count - 300) }
     }
 
+    var pinnedItems: [Favorite] { items.filter { $0.pinned == true } }
+    func togglePin(_ id: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].pinned = items[i].pinned == true ? nil : true
+    }
+    /// Закріпити/відкріпити сторінку; якщо її ще нема у вибраному — додати вже закріпленою.
+    func togglePin(url: String, name: String) {
+        if let f = items.first(where: { $0.url == url }) { togglePin(f.id) }
+        else { add(name: name, url: url); if let i = items.firstIndex(where: { $0.url == url }) { items[i].pinned = true } }
+    }
     func contains(url: String) -> Bool { items.contains { $0.url == url } }
     func remove(url: String) { items.removeAll { $0.url == url } }
 

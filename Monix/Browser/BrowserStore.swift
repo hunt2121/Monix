@@ -11,6 +11,8 @@ final class BrowserStore: ObservableObject {
     @Published var shareMenu = false
     /// Меню правої кнопки на сторінці (на моніторі).
     @Published var pageMenu: PageMenuInfo?
+    /// Меню «»» панелі закладок (закладки, що не влізли).
+    @Published var bmOverflow = false
     /// Відео розгорнуте на весь екран монітора: панелі браузера приховані.
     @Published var fullscreen = false
 

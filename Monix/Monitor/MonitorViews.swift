@@ -121,7 +121,7 @@ struct MonitorView: View {
         ZStack(alignment: .topLeading) {
             Color.white
             let showBars = !(browser.fullscreen && BrowserTab.hidePanelsInFullscreen)
-            let barsH: CGFloat = showBars ? (browser.tabs.count > 1 ? 106 : 60) : 0
+            let barsH: CGFloat = showBars ? (60 + (favorites.pinnedItems.isEmpty ? 0 : BookmarksBar.height) + (browser.tabs.count > 1 ? 46 : 0)) : 0
             ZStack(alignment: .topLeading) {
                 ZStack {
                     if tab.isStart { StartPage() } else { WebHost(tab: tab).id(tab.id) }
@@ -135,13 +135,15 @@ struct MonitorView: View {
                 if showBars {
                     VStack(spacing: 0) {
                         MonitorToolbar(tab: tab, line: browser.tabs.count <= 1)
+                        if !favorites.pinnedItems.isEmpty { BookmarksBar() }
                         if browser.tabs.count > 1 { MonitorTabStrip() }
                     }
                 }
             }
             if browser.shareMenu, !tab.isStart, tab.url != nil { ShareMenu(tab: tab) }
             if browser.pageMenu != nil, !tab.isStart { PageMenu(tab: tab) }
-            if favorites.menuID != nil, tab.isStart { TileMenu() }
+            if favorites.menuID != nil { TileMenu() }
+            if browser.bmOverflow, !favorites.pinnedItems.isEmpty { BookmarkOverflow() }
             if favorites.draft != nil { FavEditor() }
             if model.route == .tabs { TabOverview() }
             CursorView()
@@ -594,12 +596,14 @@ struct ShareMenu: View {
     var body: some View {
         let url = tab.url?.absoluteString ?? ""
         let fav = favorites.contains(url: url)
+        let pinned = favorites.items.contains { $0.url == url && $0.pinned == true }
         MonitorMenu(id: "sm", entries: [
             .item("Копіювати посилання") { UIPasteboard.general.string = url },
             .sep,
             .item(fav ? "Прибрати з вибраного" : "Додати у вибране") {
                 if fav { favorites.remove(url: url) } else { favorites.add(name: tab.displayTitle, url: url) }
             },
+            .item(pinned ? "Відкріпити від панелі закладок" : "Закріпити на панелі закладок") { favorites.togglePin(url: url, name: tab.displayTitle) },
             .sep,
             .item("Поділитись…") { if let u = tab.url { presentShare(u) } },
         ], pos: CGPoint(x: 1920 - 14, y: 64), trailing: true) { browser.shareMenu = false }
@@ -623,6 +627,7 @@ struct TileMenu: View {
                 .item("Відкрити") { if let u = URL(string: f.url) { browser.current.load(u) } },
                 .item("Відкрити в новій вкладці") { if let u = URL(string: f.url) { browser.newTab().load(u) } },
                 .sep,
+                .item(f.pinned == true ? "Відкріпити від панелі закладок" : "Закріпити на панелі закладок") { favorites.togglePin(f.id) },
                 .item("Змінити…", close: false) { favorites.startEdit(f.id) },
                 .item("Видалити", red: true) { favorites.items.removeAll { $0.id == f.id } },
             ], pos: favorites.menuPos) { favorites.menuID = nil }
@@ -680,5 +685,75 @@ struct PageMenu: View {
         }
         if case .sep? = e.last { e.removeLast() }
         return e
+    }
+}
+
+/// Панель закладок під адресним рядком: видна лише коли є закріплені закладки.
+/// Значок і текст стоять в одному рядку з однаковою висотою рамки (20), тому відцентровані одне відносно одного.
+struct BookmarksBar: View {
+    static let height: CGFloat = 38
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var favorites: FavoritesStore
+
+    static func width(_ f: Favorite) -> CGFloat { 16 + 20 + 8 + CGFloat(f.name.count) * 8.5 }
+    /// Скільки закладок влізає; решта йде в меню «»».
+    static func split(_ all: [Favorite]) -> (shown: [Favorite], hidden: [Favorite]) {
+        let avail: CGFloat = 1920 - 28 - 40
+        var used: CGFloat = 0, n = 0
+        for f in all { let w = width(f) + 4; if used + w > avail { break }; used += w; n += 1 }
+        return (Array(all.prefix(n)), Array(all.dropFirst(n)))
+    }
+
+    var body: some View {
+        let (shown, hidden) = Self.split(favorites.pinnedItems)
+        HStack(spacing: 4) {
+            ForEach(shown) { f in BookmarkItem(f: f, mon: model.monitor) }
+            if !hidden.isEmpty {
+                Text("»").font(.system(size: 16, weight: .semibold)).foregroundStyle(P.grey)
+                    .frame(width: 30, height: 30).background(browser.bmOverflow ? P.sel : .clear, in: RoundedRectangle(cornerRadius: 9))
+                    .hit("bm-more", z: 1) { browser.bmOverflow = true }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: Self.height)
+        .background(P.band)
+        .environment(\.colorScheme, light ? .light : .dark)
+    }
+}
+
+private struct BookmarkItem: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var favorites: FavoritesStore
+    let f: Favorite
+    @ObservedObject var mon: MonitorController
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            FavIcon(f: f, size: 20).frame(width: 20, height: 20)
+            Text(f.name).font(.system(size: 14, weight: .medium)).foregroundStyle(P.row).lineLimit(1).frame(height: 20)
+        }
+        .padding(.horizontal, 8).frame(height: 30)
+        .background(mon.hoverID == "bm-\(f.id)" ? P.sel : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .hit("bm-\(f.id)", z: 1, secondary: { favorites.menuPos = model.cursor.pos; favorites.menuID = f.id }) { if let u = URL(string: f.url) { browser.current.load(u) } }
+    }
+}
+
+/// Закладки, що не влізли на панель.
+struct BookmarkOverflow: View {
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var favorites: FavoritesStore
+    var body: some View {
+        let hidden = BookmarksBar.split(favorites.pinnedItems).hidden
+        MonitorMenu(id: "bmo", entries: hidden.map { f in MenuEntry.item(f.name) { if let u = URL(string: f.url) { browser.current.load(u) } } },
+                    pos: CGPoint(x: 1920 - 14, y: 98), trailing: true) { browser.bmOverflow = false }
     }
 }
