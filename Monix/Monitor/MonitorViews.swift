@@ -40,6 +40,10 @@ final class PhoneStyle: ObservableObject {
     private init() {
         refresh()
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+        // Тема системи може змінитись, поки застосунок відкритий (Центр керування, автоматично за часом): сповіщення для цього нема,
+        // тому раз на секунду читаємо стиль екрана. Публікується лише справжня зміна, тож монітор і сайти оновлюються одразу.
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refresh() }
+        RunLoop.main.add(t, forMode: .common)
     }
     private func refresh() {
         let l = UIScreen.main.traitCollection.userInterfaceStyle == .light
