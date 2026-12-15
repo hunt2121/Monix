@@ -10,7 +10,7 @@ struct ExternalMonitorModifier: ViewModifier {
                 ExternalNonInteractiveAccessory {
                     GeometryReader { g in
                         MonitorRoot().modifier(AppEnvironment())
-                            .onAppear { AppModel.shared.externalConnected = true }
+                            .onAppear { AppModel.shared.externalConnected = true; ExternalProbe.snapshot("підключення") }
                             .onChange(of: g.size, initial: true) { _, n in
                                 AppModel.shared.externalInfo = "\(Int(n.width))×\(Int(n.height)) pt (iOS 27)"
                                 let i = g.safeAreaInsets
@@ -23,5 +23,20 @@ struct ExternalMonitorModifier: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Діагностика монітора: що бачить система в різні моменти (підключення, згортання, розгортання).
+enum ExternalProbe {
+    static func snapshot(_ why: String) {
+        var parts: [String] = []
+        for sc in UIApplication.shared.connectedScenes {
+            guard let ws = sc as? UIWindowScene else { continue }
+            let s = ws.screen
+            let role = ws.session.role.rawValue.replacingOccurrences(of: "UIWindowSceneSessionRole", with: "")
+            let wins = ws.windows.map { "\(Int($0.bounds.width))×\(Int($0.bounds.height)) safe \(Int($0.safeAreaInsets.left))/\(Int($0.safeAreaInsets.top))/\(Int($0.safeAreaInsets.right))/\(Int($0.safeAreaInsets.bottom))" }.joined(separator: ",")
+            parts.append("\(role): екран \(Int(s.bounds.width))×\(Int(s.bounds.height)) нативно \(Int(s.nativeBounds.width))×\(Int(s.nativeBounds.height)) масштаб \(s.scale) \(s === UIScreen.main ? "основний" : "зовнішній"), вікна [\(wins)]")
+        }
+        AppModel.shared.logExternal("\(why): " + (parts.isEmpty ? "сцен немає" : parts.joined(separator: " | ")))
     }
 }

@@ -66,6 +66,12 @@ final class AppModel: ObservableObject {
         let nc = NotificationCenter.default
         nc.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { [weak self] _ in self?.hardwareKeyboard = false }
         BackgroundAudio.shared.setEnabled(settings.backgroundPlayback)
+        for (n, why) in [(UIApplication.willEnterForegroundNotification, "розгортання"), (UIApplication.didBecomeActiveNotification, "активний"), (UIApplication.didEnterBackgroundNotification, "згортання")] {
+            nc.addObserver(forName: n, object: nil, queue: .main) { _ in
+                ExternalProbe.snapshot(why)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { ExternalProbe.snapshot(why + " +1.5 с") }
+            }
+        }
     }
 
     func externalDidConnect(_ screen: UIScreen) {
