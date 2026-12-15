@@ -120,7 +120,8 @@
 [var body] VStack(alignment: .leading, spacing: 8) {
 [var body] HStack { Text("Компіляція правил"); Spacer(); Text(compileText).foregroundStyle(.secondary) }
 [var body] LabeledContent("Списки правил") { Text(listsSummary).lineLimit(1) }
-[var body] HStack { Text("Копіювати діагностику"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
+[var body] HStack { Text("Копіювати звіт"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
+[var body] HStack { Text(r.0); Spacer(); Text(r.1).foregroundStyle(.secondary) }
 [var body] Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
 [var body] .toolbarTitleDisplayMode(.inlineLarge)
 [var body] RoundedRectangle(cornerRadius: 8, style: .continuous)

@@ -8,6 +8,8 @@ struct SettingsScreen: View {
     @ObservedObject private var ab = AdBlockProgress.shared
     @State private var copied = false
     @AppStorage("showDiagnostics") private var showDiagnostics = false
+    @State private var memRows: [(String, String)] = []
+    private func refreshMem() { memRows = MemoryDiag.rows(tabs: model.browser.tabs.count, thumbBytes: model.browser.tabs.reduce(0) { $0 + ($1.thumbData?.count ?? 0) }) }
     @AppStorage("liquidGlass") private var liquidGlass = true
     @AppStorage("monitorTheme") private var monitorTheme = "system"
     @AppStorage("trackpadHints") private var trackpadHints = true
@@ -81,20 +83,34 @@ struct SettingsScreen: View {
                 } footer: {
                     Text(ab.on ? "Нові правила й перемикання блокування діють після перезапуску застосунку." : "Правила не завантажуються й не діють. Перемикання діє після перезапуску.")
                 }
-                Section("Діагностика повного екрана") {
-                    Toggle("Показувати діагностику", isOn: $showDiagnostics)
+                Section {
+                    Toggle("Діагностика", isOn: $showDiagnostics)
                     if showDiagnostics {
-                    Button {
-                        UIPasteboard.general.string = model.fsReport
-                        copied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-                    } label: {
-                        HStack { Text("Копіювати діагностику"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
+                        Button {
+                            UIPasteboard.general.string = model.fsReport
+                            copied = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                        } label: {
+                            HStack { Text("Копіювати звіт"); Spacer(); Image(systemName: copied ? "checkmark" : "doc.on.doc") }
+                        }
+                        Button("Очистити звіт про відео") { model.clearVideoDump() }
                     }
-                    Button("Очистити звіт про відео") { model.clearVideoDump() }
-                    }
+                } header: {
+                    Text("Діагностика")
+                } footer: {
+                    Text("Вимкнена діагностика нічого не збирає й не навантажує застосунок. Увімкніть її лише на час перевірки.")
                 }
                 if showDiagnostics {
+                    Section {
+                        ForEach(Array(memRows.enumerated()), id: \.offset) { _, r in
+                            HStack { Text(r.0); Spacer(); Text(r.1).foregroundStyle(.secondary) }
+                        }
+                        Button("Скинути лічильники") { MemoryDiag.reset(); refreshMem() }
+                    } header: {
+                        Text("Пам'ять")
+                    } footer: {
+                        Text("Оновлюється раз на 2 секунди. «Перезапуски» — скільки разів система сама вимкнула сторінку через нестачу пам'яті.")
+                    }
                     Section {
                         Text(model.fsReport).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
                             .textSelection(.enabled)
@@ -105,6 +121,8 @@ struct SettingsScreen: View {
                 }
             }
             .navigationTitle("Налаштування")
+            .onAppear { refreshMem() }
+            .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in if showDiagnostics { refreshMem() } }
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { confirmButton }

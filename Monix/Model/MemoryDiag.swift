@@ -36,6 +36,18 @@ enum MemoryDiag {
 
     static func mb(_ b: UInt64) -> String { String(format: "%.0f МБ", Double(b) / 1_048_576) }
 
+    /// Рядки для розділу «Пам'ять» у Налаштуваннях.
+    static func rows(tabs: Int, thumbBytes: Int) -> [(String, String)] {
+        let f = footprint()
+        peak = max(peak, f)
+        return [("Застосунок зараз", mb(f)),
+                ("До ліміту системи", mb(UInt64(os_proc_available_memory()))),
+                ("Вкладки (усі живі)", "\(tabs)"),
+                ("Знімки вкладок", String(format: "%.1f МБ", Double(thumbBytes) / 1_048_576)),
+                ("Перезапуски сторінок системою", "\(terminations)"),
+                ("Пік за сеанс", mb(peak))]
+    }
+
     static func report(tabs: Int, thumbBytes: Int) -> String {
         let f = footprint()
         peak = max(peak, f)
