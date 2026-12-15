@@ -184,7 +184,7 @@ struct MonitorToolbar: View {
                 }
             }
             .overlay(alignment: .trailing) {
-                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 17, weight: .medium)).foregroundStyle(P.grey).padding(.trailing, 14) }
+                if !focus { SFGlyph(tab.isLoading ? "xmark" : "arrow.clockwise", size: 17, color: P.grey, weight: .medium).padding(.trailing, 14) }
             }
             .hit("url", z: 1) { model.route = .search }
             HStack(spacing: 10) {
@@ -209,8 +209,7 @@ struct MonitorToolbar: View {
     }
 
     private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, action: @escaping () -> Void) -> some View {
-        Image(systemName: n).font(.system(size: 17, weight: bold ? .semibold : .regular))
-            .foregroundStyle(P.ink.opacity(dim ? 0.3 : 0.85))
+        SFGlyph(n, size: 17, color: P.ink.opacity(dim ? 0.3 : 0.85), weight: bold ? .semibold : .regular)
             .frame(width: 36, height: 36)
             .background(on ? P.hi : .clear, in: Circle())
             .hit(id, z: 1, action: action)

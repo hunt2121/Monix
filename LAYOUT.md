@@ -181,7 +181,8 @@
 [var body] content().frame(height: height).padding(.horizontal, 18)
 [var body] .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 0.8))
 [var body] }.buttonStyle(.plain)
-[var body] var body: some View { Image(systemName: name).font(.system(size: size, weight: weight)).foregroundStyle(color) }
+[var body] let o = SFInk.offset(name, size: size, weight: weight)
+[var body] return Image(systemName: name).font(.system(size: size, weight: weight)).foregroundStyle(color).offset(x: o.width, y: o.height)
 [var body] var body: some View { SFGlyph("square.on.square", size: 22 * u, color: color).frame(width: 26 * u, height: 26 * u) }
 ```
 
