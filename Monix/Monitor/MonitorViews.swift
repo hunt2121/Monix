@@ -501,11 +501,11 @@ struct FavIcon: View {
         Group {
             if f.siteIcon == true, let h = URL(string: f.url)?.host, let u = URL(string: "https://\(h)/favicon.ico") {
                 AsyncImage(url: u) { ph in
-                    if let img = ph.image { img.resizable().scaledToFit().frame(width: size, height: size) } else { letter }
+                    if let img = ph.image { ZStack { f.swiftColor; img.resizable().scaledToFit().padding(size * 0.2) }.frame(width: size, height: size) } else { letter }
                 }
             } else { letter }
         }
-        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: f.siteIcon == true ? 0 : size * 0.25))
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.25))
     }
 }
 
