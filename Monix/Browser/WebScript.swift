@@ -213,6 +213,14 @@ enum WebScript {
     if (/^(move|click|mousedown|mouseup|scroll)$/.test(k)) {
       W[k] = function(x, y){
         var v = window.visualViewport, dx = v ? v.offsetLeft : 0, dy = v ? v.offsetTop : 0;
+        // Діагностика: коли зсув ≠ 0, один рядок у журнал (не частіше, ніж при зміні значення).
+        try {
+          var sig = Math.round(dx) + ',' + Math.round(dy);
+          if ((Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) && M.__sig !== sig) {
+            M.__sig = sig;
+            window.webkit.messageHandlers.mxvdiag.postMessage('Зсув visualViewport ' + location.host + ': offset ' + sig + ', vv ' + Math.round(v.width) + 'x' + Math.round(v.height) + ' scale ' + v.scale + ', inner ' + innerWidth + 'x' + innerHeight + ', scrollY ' + Math.round(scrollY) + ', fs=' + (document.fullscreenElement ? 'так' : (document.querySelector('[data-mxfs]') ? 'імітація' : 'ні')) + ', op ' + k);
+          } else if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) M.__sig = '';
+        } catch(e){}
         return M[k].apply(M, [x + dx, y + dy].concat([].slice.call(arguments, 2)));
       };
     } else W[k] = function(){ return M[k].apply(M, arguments); };
