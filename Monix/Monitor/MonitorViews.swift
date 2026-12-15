@@ -2,10 +2,12 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: матове скло (як у Safari), трохи темніше за капсули з Liquid Glass.
+    /// Панель: темна, майже непрозора поверх матового скла.
     static var band: some View {
-        ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(0.04) }
+        ZStack { Rectangle().fill(.ultraThinMaterial); Color(red: 21 / 255, green: 21 / 255, blue: 24 / 255).opacity(0.9) }
     }
+    static let barInk = Color(white: 0.95)
+    static let barGrey = Color(white: 0.65)
     static let bar = Color(red: 248 / 255, green: 248 / 255, blue: 250 / 255)
     static let field = Color(red: 221 / 255, green: 221 / 255, blue: 224 / 255)
     static let ink = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
@@ -118,18 +120,19 @@ struct MonitorToolbar: View {
                 capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
                 capsule {
                     icon("chevron.left", id: "back", dim: !tab.canGoBack && tab.url == nil, bold: true) { tab.goBack() }
+                    Rectangle().fill(Color.white.opacity(0.28)).frame(width: 1, height: 20)
                     icon("chevron.right", id: "fwd", dim: !tab.canGoForward, bold: true) { tab.goForward() }
                 }
                 Spacer()
             }.padding(.horizontal, 14)
             HStack(spacing: 8) {
                 if focus {
-                    if model.searchText.isEmpty { Text("Пошук або адреса").foregroundStyle(MC.grey) }
-                    else { Text(model.searchText).font(.system(size: 15, weight: .medium)).foregroundStyle(MC.ink).lineLimit(1).truncationMode(.head).padding(.horizontal, 20) }
+                    if model.searchText.isEmpty { Text("Пошук або адреса").foregroundStyle(MC.barGrey) }
+                    else { Text(model.searchText).font(.system(size: 15, weight: .medium)).foregroundStyle(MC.barInk).lineLimit(1).truncationMode(.head).padding(.horizontal, 20) }
                 }
                 else {
-                    if tab.url != nil { Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(MC.grey) }
-                    Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? MC.grey : MC.ink)
+                    if tab.url != nil { Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(MC.barGrey) }
+                    Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? MC.barGrey : MC.barInk)
                 }
             }
             .frame(width: fw, height: 44)
@@ -142,7 +145,7 @@ struct MonitorToolbar: View {
                 }
             }
             .overlay(alignment: .trailing) {
-                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.grey).padding(.trailing, 16) }
+                if !focus { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise").font(.system(size: 12, weight: .semibold)).foregroundStyle(MC.barGrey).padding(.trailing, 16) }
             }
             .hit("url", z: 1) { model.route = .search }
             HStack(spacing: 10) {
@@ -157,6 +160,7 @@ struct MonitorToolbar: View {
             }.padding(.horizontal, 14)
         }
         .frame(height: 60)
+        .environment(\.colorScheme, .dark)
     }
 
     private func capsule<C: View>(@ViewBuilder _ c: () -> C) -> some View {
@@ -167,9 +171,9 @@ struct MonitorToolbar: View {
 
     private func icon(_ n: String, id: String, on: Bool = false, dim: Bool = false, bold: Bool = false, action: @escaping () -> Void) -> some View {
         Image(systemName: n).font(.system(size: 17, weight: bold ? .semibold : .regular))
-            .foregroundStyle(MC.ink.opacity(dim ? 0.3 : 0.85))
+            .foregroundStyle(MC.barInk.opacity(dim ? 0.3 : 0.85))
             .frame(width: 36, height: 36)
-            .background(on ? Color.black.opacity(0.08) : .clear, in: Circle())
+            .background(on ? Color.white.opacity(0.14) : .clear, in: Circle())
             .hit(id, z: 1, action: action)
     }
 }
@@ -185,7 +189,7 @@ struct MonitorTabStrip: View {
         }
         .padding(.horizontal, 14).frame(height: 46)
         .background(MC.band)
-        .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
+        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -196,16 +200,16 @@ struct TabStripItem: View {
     var body: some View {
         HStack(spacing: 8) {
             if active {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(MC.grey)
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(MC.barGrey)
                     .frame(width: 22, height: 22)
                     .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
             }
             SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
-            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? MC.ink : MC.grey).lineLimit(1)
+            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? MC.barInk : MC.barGrey).lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12).frame(width: 240, height: 34)
-        .background(active ? Color.white.opacity(0.9) : Color.black.opacity(0.06), in: Capsule())
+        .background(Color.white.opacity(active ? 0.2 : 0.08), in: Capsule())
         .shadow(color: .black.opacity(active ? 0.14 : 0), radius: 2, y: 1)
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
     }
