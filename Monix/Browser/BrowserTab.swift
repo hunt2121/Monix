@@ -94,9 +94,6 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         var c = webView.themeColor ?? webView.underPageBackgroundColor
         var a: CGFloat = 0
         if let cc = c, !cc.getRed(nil, green: nil, blue: nil, alpha: &a) || a < 0.5 { c = nil }
-        // Лише при справжній зміні: інакше оновлення вʼюпорта ↔ колір сторінки ходять по колу й зависають програму.
-        if let n = c, let o = pageColor, n.isEqual(o) { return }
-        if c == nil && pageColor == nil { return }
         pageColor = c
     }
     /// Колір панелі: колір сторінки або майже білий із відтінком (як світла панель Safari).
