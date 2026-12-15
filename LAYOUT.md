@@ -59,10 +59,14 @@
 [var body] VStack(spacing: 8) {
 [var body] Text("Підключіть монітор").font(.system(size: 19, weight: .bold))
 [var body] Text("USB-C – HDMI або AirPlay").font(.system(size: 14)).foregroundStyle(Theme.dim)
-[var body] VStack(spacing: 10) {
-[func hint] HStack(spacing: 4) {
-[func hint] Text(a).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.trackText).frame(maxWidth: .infinity, alignment: .trailing)
-[func hint] Text(b).font(.system(size: 15)).foregroundStyle(Theme.trackDim).frame(maxWidth: .infinity, alignment: .leading)
+[var body] VStack(alignment: .leading, spacing: 22) {
+[var body] .frame(maxWidth: .infinity, alignment: .leading)
+[var body] .padding(.leading, 40)
+[func hint] HStack(spacing: 18) {
+[func hint] Image(systemName: icon).font(.system(size: 26)).foregroundStyle(Color(white: 105 / 255)).frame(width: 34)
+[func hint] VStack(alignment: .leading, spacing: 1) {
+[func hint] Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(white: 140 / 255))
+[func hint] Text(b).font(.system(size: 15)).foregroundStyle(Color(white: 105 / 255))
 [var body] HStack(spacing: 8) {
 [var body] .padding(8)
 [var body] .frame(height: height + 16)

@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @State private var copied = false
     @AppStorage("showDiagnostics") private var showDiagnostics = false
     @AppStorage("liquidGlass") private var liquidGlass = true
+    @AppStorage("trackpadHints") private var trackpadHints = true
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,7 @@ struct SettingsScreen: View {
                         Slider(value: $s.scrollSpeed)
                     }
                     Toggle("Зворотна прокрутка", isOn: $s.reverseScroll)
+                    Toggle("Підказки на трекпаді", isOn: $trackpadHints)
                 }
                 Section("Браузер") {
                     Picker(selection: $s.searchEngine) {

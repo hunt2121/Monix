@@ -34,6 +34,7 @@ struct ControlScreen: View {
 
 struct TrackpadCard: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage("trackpadHints") private var trackpadHints = true
     var body: some View {
         let radius: CGFloat = 30
         VStack(spacing: 0) {
@@ -60,19 +61,26 @@ struct TrackpadCard: View {
                 Text("USB-C – HDMI або AirPlay").font(.system(size: 14)).foregroundStyle(Theme.dim)
             }
         } else {
-            VStack(spacing: 10) {
-                hint("Тягніть,", "щоб рухати курсор")
-                hint("Торкніться,", "щоб клікнути")
-                hint("Утримуйте й тягніть,", "щоб виділити")
-                hint("Два пальці,", "щоб прокручувати")
+            if trackpadHints {
+                VStack(alignment: .leading, spacing: 22) {
+                    hint("hand.point.up.left", "Тягніть", "щоб рухати курсор")
+                    hint("hand.tap", "Торкніться", "щоб клікнути")
+                    hint("hand.tap", "Утримуйте й тягніть", "щоб виділити")
+                    hint("hand.point.up.braille", "Два пальці", "щоб прокручувати")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 40)
             }
         }
     }
 
-    private func hint(_ a: String, _ b: String) -> some View {
-        HStack(spacing: 4) {
-            Text(a).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.trackText).frame(maxWidth: .infinity, alignment: .trailing)
-            Text(b).font(.system(size: 15)).foregroundStyle(Theme.trackDim).frame(maxWidth: .infinity, alignment: .leading)
+    private func hint(_ icon: String, _ a: String, _ b: String) -> some View {
+        HStack(spacing: 18) {
+            Image(systemName: icon).font(.system(size: 26)).foregroundStyle(Color(white: 105 / 255)).frame(width: 34)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(white: 140 / 255))
+                Text(b).font(.system(size: 15)).foregroundStyle(Color(white: 105 / 255))
+            }
         }
     }
 }
