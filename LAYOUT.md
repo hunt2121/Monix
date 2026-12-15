@@ -147,18 +147,24 @@
 [var body] Text("Вкладки").font(.system(size: 34, weight: .bold)).padding(.top, 8).padding(.bottom, 12)
 [var body] LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
 [var body] .padding(.horizontal, Theme.margin)
+[var body] SFGlyph("plus", size: 22, weight: .medium).frame(width: 48, height: 48).contentShape(Circle())
+[var body] .buttonStyle(.plain)
+[var body] .overlay(Circle().stroke(Theme.glassEdge, lineWidth: 1))
 [var body] Spacer()
 [var body] Text("Готово").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(minWidth: 74)
 [var body] .padding(.horizontal, Theme.margin).padding(.top, 8)
 [func card] return VStack(spacing: 0) {
 [func card] if let img = tab.thumbnail { Image(uiImage: img).resizable().scaledToFill() }
-[func card] .aspectRatio(16 / 9, contentMode: .fit).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 9)).padding(8)
+[func card] .aspectRatio(16 / 9, contentMode: .fit).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 12)).padding(8)
 [func card] Text(tab.displayTitle).font(.system(size: 14, weight: .medium)).lineLimit(1)
 [func card] Spacer()
-[func card] Button { browser.close(tab.id) } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.dim).frame(width: 28, height: 28) }.buttonStyle(.plain)
-[func card] .padding(.horizontal, 12).padding(.bottom, 6)
-[func card] .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-[func card] .overlay(RoundedRectangle(cornerRadius: 16).stroke(sel ? Theme.blue : .clear, lineWidth: 2))
+[func card] CloseMark().stroke(Theme.dim, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).frame(width: 8, height: 8)
+[func card] .frame(width: 24, height: 24).background(Self.chip, in: Circle())
+[func card] .frame(width: 32, height: 32).contentShape(Rectangle())
+[func card] }.buttonStyle(.plain)
+[func card] .padding(.leading, 12).padding(.trailing, 6).padding(.bottom, 6)
+[func card] .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+[func card] .overlay(RoundedRectangle(cornerRadius: 20).stroke(sel ? Theme.blue : Theme.glassEdge, lineWidth: sel ? 2 : 1))
 ```
 
 ## Файл: Monix/UI/Theme.swift — Monix: тема, кольори
