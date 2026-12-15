@@ -30,8 +30,10 @@ enum AdBlock {
         ("ubo-quick-fixes", "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt"),
         ("easylist", "https://easylist.to/easylist/easylist.txt"),
         ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
+        ("adguard-ru", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_1_Russian/filter.txt"),
+        ("adguard-uk", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_23_Ukrainian/filter.txt"),
     ]
-    private static let converterVersion = 3
+    private static let converterVersion = 4
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
