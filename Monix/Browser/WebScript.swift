@@ -557,7 +557,7 @@ enum WebScript {
     static let collapse = #"""
 (function(){
   if (window.__mxcol) return; window.__mxcol = true;
-  var RX = /(^|[^a-z0-9])(ad|ads|adv|advert|advertis\w*|adsbygoogle|adsense|adfox|adwrap|banner|bnr|reklam\w*|reclam\w*|rsya|yandex[_-]?rtb|sponsor\w*|promo\w*|teaser|partner)([^a-z0-9]|$)/i;
+  var RX = /(^|[^a-z0-9])(ad|ads|adv|advert|advertis\w*|adsbygoogle|adsense|adfox|adwrap|banner|bnr|reklam\w*|reclam\w*|rsya|yandex[_-]?rtb|sponsor\w*|promo\w*|teaser|partner|gpt|dfp|leaderboard|billboard|mrec|skyscraper|adslot|ad-?slot|ad-?unit|ad-?container|ad-?block|ad-?box|ad-?place\w*|ad-?space|ad-?holder|banner-?place\w*|native-?ad|directadvert|adriver|yandex-?ad\w*|google-?ad\w*|dable|mgid|taboola|outbrain|relap|content-?ad)([^a-z0-9]|$)/i;
   var done = [], logged = 0;
   function nameOf(e){ return e.tagName + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0,2).join('.') : ''); }
   function isAdLike(e){
@@ -628,19 +628,33 @@ enum WebScript {
       document.querySelectorAll('img').forEach(function(im){ if (!im.__mxc && isBlockedImg(im)) collapseFrom(im); });
     } catch(x){}
   }
+  var IAB = [[728,90],[970,90],[970,250],[300,250],[336,280],[300,600],[300,1050],[160,600],[120,600],[468,60],[320,50],[320,100],[320,480],[250,250],[200,200],[234,60],[980,120],[750,200],[640,360],[300,100],[300,50],[728,15],[1000,90],[1170,250]];
+  function iabSize(w, h){
+    if (w < 100 || h < 40) return false;
+    for (var i = 0; i < IAB.length; i++) if (Math.abs(w - IAB[i][0]) <= 3 && Math.abs(h - IAB[i][1]) <= 3) return true;
+    return false;
+  }
   function sweep(){
     try {
       sweepBlocked();
       watchFrames();
-      var list = document.querySelectorAll('ins, div, section, aside, iframe, span, a, p, li');
-      var n = 0;
-      for (var i = 0; i < list.length && n < 400; i++) {
-        var e = list[i]; if (e.__mxc) continue; n++;
-        if (!isAdLike(e)) continue;
+      var list = document.querySelectorAll('ins, div, section, aside, iframe, span, a, p, li, center, td');
+      var rects = 0;
+      for (var i = 0; i < list.length; i++) {
+        var e = list[i]; if (e.__mxc) continue;
+        var ad = isAdLike(e);
+        if (!ad) {
+          // Без рекламної назви: порожній блок стандартного розміру реклами (IAB), напр. 300x250, 728x90.
+          if (rects > 1500 || e.firstElementChild && e.children.length > 3) continue;
+          if ((e.textContent || '').trim().length > 0 || e.tagName === 'IFRAME' && !isBlockedFrame(e) && !isAdFrame(e)) continue;
+          rects++;
+          var r = e.getBoundingClientRect();
+          if (!iabSize(r.width, r.height)) continue;
+        }
         if (e.closest('video,[data-mxfs],.html5-video-player,#movie_player')) continue;
         if (hasContent(e)) continue;
-        e.__mxc = 1;
-        e.style.setProperty('display', 'none', 'important');
+        if (ad) { e.__mxc = 1; e.style.setProperty('display', 'none', 'important'); }
+        else collapseFrom(e);
         if (logged < 12) { logged++; try { window.webkit.messageHandlers.mxvdiag.postMessage('Згорнуто порожнє місце реклами ' + location.host + ': ' + nameOf(e)); } catch(x){} }
       }
     } catch(x){}
