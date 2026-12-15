@@ -4,7 +4,7 @@ import WebKit
 private enum MC {
     /// Панель: матове скло (як у Safari), трохи темніше за капсули з Liquid Glass.
     static var band: some View {
-        ZStack { Rectangle().fill(.regularMaterial); Color.black.opacity(0.07) }
+        ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(0.04) }
     }
     static let bar = Color(red: 248 / 255, green: 248 / 255, blue: 250 / 255)
     static let field = Color(red: 221 / 255, green: 221 / 255, blue: 224 / 255)
