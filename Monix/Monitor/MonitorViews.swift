@@ -94,10 +94,7 @@ struct MonitorView: View {
 struct WebHost: UIViewRepresentable {
     let tab: BrowserTab
     func makeUIView(context: Context) -> WKWebView { tab.webView }
-    func updateUIView(_ v: WKWebView, context: Context) {
-        let sv = v.scrollView
-        if sv.contentInset != .zero { sv.contentInset = .zero; sv.scrollIndicatorInsets = .zero }
-    }
+    func updateUIView(_ v: WKWebView, context: Context) {}
 }
 
 struct MonitorToolbar: View {

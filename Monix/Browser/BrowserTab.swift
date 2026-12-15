@@ -23,6 +23,7 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     static let nativeFullscreen = false
     /// Під час повного екрана панелі застосунку (верхня панель, вкладки, бокова) ховаються. false = тест без зміни розміру вебвʼю.
     static let hidePanelsInFullscreen = true
+
     private static func install(on c: WKUserContentController, screen: CGSize) {
         c.removeAllUserScripts()
         c.addUserScript(WKUserScript(source: WebScript.screenSetup(screen), injectionTime: .atDocumentStart, forMainFrameOnly: false))
