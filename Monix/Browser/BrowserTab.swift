@@ -10,7 +10,27 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     @Published var progress: Double = 0
     @Published var canGoBack = false
     @Published var canGoForward = false
-    @Published var thumbnail: UIImage?
+    /// Мініатюра вкладки в стисненому вигляді (JPEG ≤ 100 КБ). У памʼяті лише ці байти; картинка розпаковується, коли її малюють.
+    @Published private(set) var thumbData: Data?
+    var thumbnail: UIImage? { thumbData.flatMap { UIImage(data: $0) } }
+    static let thumbBudget = 100_000
+    /// Вкладку закрито: знімок видаляється одразу (на диск не пишеться).
+    func dropThumbnail() { thumbData = nil }
+
+    /// Стискає знімок до бюджету: спершу якість 0,75→0,3 при ширині 640, потім менша ширина (480, 360, 240).
+    private static func compress(_ img: UIImage) -> Data? {
+        for width in [640.0, 480.0, 360.0, 240.0] {
+            let w = min(width, img.size.width), h = img.size.height * w / img.size.width
+            let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
+            let small = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: fmt).image { _ in img.draw(in: CGRect(x: 0, y: 0, width: w, height: h)) }
+            var q: CGFloat = 0.75
+            while q >= 0.3 {
+                if let d = small.jpegData(compressionQuality: q), d.count <= thumbBudget { return d }
+                q -= 0.15
+            }
+        }
+        return nil
+    }
     var onNewTab: ((URLRequest) -> Void)?
     var onCommit: ((BrowserTab) -> Void)?
     var onFullscreen: ((Bool) -> Void)?
@@ -127,8 +147,8 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     func snapshot(size: CGSize) {
         guard url != nil, webView.window != nil || webView.superview != nil else { return }
         let cfg = WKSnapshotConfiguration()
-        cfg.snapshotWidth = 960   // чіткість: картки на iPhone (≈530 px) і в огляді на моніторі (540 pt)
-        webView.takeSnapshot(with: cfg) { [weak self] img, _ in DispatchQueue.main.async { if let img { self?.thumbnail = img } } }
+        cfg.snapshotWidth = 960   // вихідний знімок для стиснення; зберігається лише стиснений (≤ 100 КБ)
+        webView.takeSnapshot(with: cfg) { [weak self] img, _ in DispatchQueue.global(qos: .utility).async { if let img, let d = Self.compress(img) { DispatchQueue.main.async { self?.thumbData = d } } } }
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { onFullscreen?(false) }

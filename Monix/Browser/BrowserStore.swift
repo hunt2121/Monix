@@ -51,6 +51,7 @@ final class BrowserStore: ObservableObject {
     func close(_ id: UUID) {
         if fullscreen, id == selectedID { fullscreen = false }
         guard let i = tabs.firstIndex(where: { $0.id == id }) else { return }
+        tabs[i].dropThumbnail()
         tabs.remove(at: i)
         if tabs.isEmpty { newTab(open: false) }
         else if selectedID == id { selectedID = tabs[min(i, tabs.count - 1)].id }
