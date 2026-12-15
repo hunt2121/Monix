@@ -289,6 +289,7 @@ struct TabStripItem: View {
             SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 18)
             if width >= 72 {
                 Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1).truncationMode(.tail)
+                    .capCentered(size: 13, weight: .medium)
             }
             Spacer(minLength: 0)
             if active {
@@ -784,7 +785,7 @@ private struct BookmarkItem: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             FavIcon(f: f, size: 20).frame(width: 20, height: 20)
-            Text(f.name).font(.system(size: 14, weight: .medium)).foregroundStyle(P.row).lineLimit(1).frame(height: 20)
+            Text(f.name).font(.system(size: 14, weight: .medium)).foregroundStyle(P.row).lineLimit(1).capCentered(size: 14, weight: .medium)
         }
         .padding(.horizontal, 8).frame(height: 30)
         .background(mon.hoverID == "bm-\(f.id)" ? P.sel : .clear, in: RoundedRectangle(cornerRadius: 9))
@@ -838,4 +839,13 @@ struct ThemeWatcher: UIViewRepresentable {
     }
     func makeUIView(context: Context) -> WatchView { WatchView() }
     func updateUIView(_ v: WatchView, context: Context) {}
+}
+
+extension View {
+    /// Центр тексту в рядку = середина висоти великих літер шрифту (за метрикою шрифту), а не середина рядка з виносними елементами:
+    /// так назва стоїть на одній осі зі значком. Застосовується до тексту поруч зі значками.
+    func capCentered(size: CGFloat, weight: UIFont.Weight) -> some View {
+        let cap = UIFont.systemFont(ofSize: size, weight: weight).capHeight
+        return alignmentGuide(VerticalAlignment.center) { d in d[.firstTextBaseline] - cap / 2 }
+    }
 }
