@@ -16,19 +16,26 @@ enum Theme {
 }
 
 // MARK: Liquid Glass (iOS 26+) з запасним матеріалом для старіших систем
-extension View {
+struct GlassModifier<S: Shape>: ViewModifier {
+    let shape: S
+    /// Налаштування «Вигляд → Liquid Glass»: вимкнено — плоский матеріал із рамкою, як на iOS 17–25.
+    @AppStorage("liquidGlass") private var on = true
     @ViewBuilder
-    func glass<S: Shape>(in shape: S) -> some View {
+    func body(content: Content) -> some View {
         #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: shape)
+        if #available(iOS 26.0, *), on {
+            content.glassEffect(.regular.interactive(), in: shape)
         } else {
-            self.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+            content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
         }
         #else
-        self.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+        content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
         #endif
     }
+}
+
+extension View {
+    func glass<S: Shape>(in shape: S) -> some View { modifier(GlassModifier(shape: shape)) }
 }
 
 struct GlassCircleButton<Content: View>: View {

@@ -161,8 +161,8 @@
 Статус: 🔒
 
 ```
-[func glass] self.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
-[func glass] self.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+[func body] content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+[func body] content.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
 [var body] Button(action: action) { content().frame(width: size, height: size).contentShape(Circle()) }
 [var body] .buttonStyle(.plain)
 [var body] content().frame(height: height).padding(.horizontal, 18)

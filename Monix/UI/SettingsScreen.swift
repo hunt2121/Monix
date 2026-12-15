@@ -8,6 +8,7 @@ struct SettingsScreen: View {
     @ObservedObject private var ab = AdBlockProgress.shared
     @State private var copied = false
     @AppStorage("showDiagnostics") private var showDiagnostics = false
+    @AppStorage("liquidGlass") private var liquidGlass = true
 
     var body: some View {
         NavigationStack {
@@ -33,6 +34,13 @@ struct SettingsScreen: View {
                     Picker(selection: $s.homePage) {
                         ForEach(HomePage.allCases) { Text($0.rawValue).tag($0) }
                     } label: { tileLabel("Домашня сторінка", .home) }.pickerStyle(.menu)
+                }
+                Section {
+                    Toggle("Liquid Glass", isOn: $liquidGlass)
+                } header: {
+                    Text("Вигляд")
+                } footer: {
+                    Text("Вимкнено: кнопки й панелі без скла, плоскі напівпрозорі. Діє в усьому застосунку.")
                 }
                 Section("Зовнішній екран") {
                     Picker(selection: $s.resolution) {

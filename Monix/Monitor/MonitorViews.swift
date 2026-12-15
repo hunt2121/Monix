@@ -2,8 +2,8 @@ import SwiftUI
 import WebKit
 
 private enum MC {
-    /// Панель: суцільна чорна, сторінка починається під нею.
-    static let band = Color.black
+    /// Панель: суцільна темна #1C1C1E, сторінка починається під нею.
+    static let band = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
     static let barInk = Color(white: 0.75)
     static let barGrey = Color(white: 0.5)
     static let bar = Color(red: 248 / 255, green: 248 / 255, blue: 250 / 255)
