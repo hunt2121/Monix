@@ -243,17 +243,23 @@ struct TabStripItem: View {
     @ObservedObject var tab: BrowserTab
     var active: Bool
     var body: some View {
-        HStack(spacing: 8) {
-            if active {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(P.grey)
-                    .frame(width: 22, height: 22)
-                    .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
+        ZStack {
+            // Сайт і назва завжди по центру капсули (хрестик активної вкладки не зсуває їх, а стоїть ліворуч)
+            HStack(spacing: 8) {
+                SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
+                Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1)
             }
-            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
-            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1)
-            Spacer(minLength: 0)
+            .padding(.horizontal, 34)
+            if active {
+                HStack {
+                    SFGlyph("xmark", size: 10, color: P.grey, weight: .bold)
+                        .frame(width: 22, height: 22)
+                        .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
+                    Spacer(minLength: 0)
+                }.padding(.leading, 8)
+            }
         }
-        .padding(.horizontal, 12).frame(width: 240, height: 34)
+        .frame(width: 240, height: 34)
         .background(active ? P.tabOn : P.tabOff, in: Capsule())
         .shadow(color: .black.opacity(active ? 0.14 : 0), radius: 2, y: 1)
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
