@@ -243,18 +243,33 @@ struct MonitorTabStrip: View {
     private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
     private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var browser: BrowserStore
+    /// Ширини вкладок: до 240, а коли їх багато — стискаються порівну, щоб усе вмістилось у рядок (активна не вужча за 96).
+    private func widths(_ avail: CGFloat) -> (active: CGFloat, other: CGFloat) {
+        let n = CGFloat(max(browser.tabs.count, 1))
+        let even = min(240, (avail - 8 * (n - 1)) / n)
+        if even >= 96 || n == 1 { return (max(even, 96), max(even, 96)) }
+        let active = CGFloat(96)
+        let other = max(34, (avail - active - 8 * (n - 1)) / max(n - 1, 1))
+        return (active, other)
+    }
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(browser.tabs) { t in
-                TabStripItem(tab: t, active: t.id == browser.selectedID)
+        GeometryReader { g in
+            let w = widths(g.size.width - 28 - 34 - 8)
+            HStack(spacing: 8) {
+                ForEach(browser.tabs) { t in
+                    let on = t.id == browser.selectedID
+                    TabStripItem(tab: t, active: on, width: on ? w.active : w.other)
+                }
+                SFGlyph("plus", size: 14, color: P.grey, weight: .medium)
+                    .frame(width: 34, height: 34).background(P.tabOff, in: Circle())
+                    .hit("newtab-strip", z: 1) { browser.newTab() }
+                Spacer(minLength: 0)
             }
-            SFGlyph("plus", size: 14, color: P.grey, weight: .medium)
-                .frame(width: 34, height: 34).background(P.tabOff, in: Circle())
-                .hit("newtab-strip", z: 1) { browser.newTab() }
-            Spacer(minLength: 0)
+            .padding(.horizontal, 14).frame(width: g.size.width, height: 46)
         }
-        .padding(.horizontal, 14).frame(height: 46)
+        .frame(maxWidth: .infinity).frame(height: 46)
         .background(P.band)
+        .clipped()
         .environment(\.colorScheme, light ? .light : .dark)
     }
 }
@@ -267,11 +282,14 @@ struct TabStripItem: View {
     @EnvironmentObject var browser: BrowserStore
     @ObservedObject var tab: BrowserTab
     var active: Bool
+    var width: CGFloat = 240
     var body: some View {
         // Усі елементи вкладки на одній лінії по центру; хрестик закриття праворуч (лише в активній)
         HStack(alignment: .center, spacing: 8) {
             SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
-            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1).truncationMode(.tail)
+            if width >= 72 {
+                Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1).truncationMode(.tail)
+            }
             Spacer(minLength: 0)
             if active {
                 CloseMark().stroke(P.chipInk, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 8, height: 8)
@@ -279,7 +297,7 @@ struct TabStripItem: View {
                     .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
             }
         }
-        .padding(.leading, 12).padding(.trailing, active ? 5 : 12).frame(width: 240, height: 34)
+        .padding(.leading, width >= 72 ? 12 : 8).padding(.trailing, active ? 5 : (width >= 72 ? 12 : 8)).frame(width: width, height: 34)
         .background(active ? P.tabOn : P.tabOff, in: Capsule())
         .overlay(Capsule().strokeBorder(P.edge, lineWidth: active ? 1 : 0))
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
