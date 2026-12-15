@@ -71,9 +71,9 @@ struct MonitorView: View {
                     if tab.isStart { StartPage() } else { WebHost(tab: tab).id(tab.id) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .hit("content")
                 .padding(.top, barsH)
                 .clipped()
-                .hit("content")
                 if browser.leftSidebar, showBars { LeftSidebar().padding(.leading, 10).padding(.top, barsH + 8).padding(.bottom, 10) }
                 if showBars {
                     VStack(spacing: 0) {
