@@ -54,11 +54,26 @@ final class PhoneStyle: ObservableObject {
 /// Кольори панелі браузера на моніторі: темна (як було) і світла (панель #D3D3D7, білі капсули; вибір автора).
 struct BarPalette {
     let band: Color, ink: Color, grey: Color, divider: Color, hi: Color, tabOn: Color, tabOff: Color, edge: Color
+    /// Вкладки і ліва панель: суцільні кольори без прозорості.
+    let chip: Color, chipInk: Color, panel: Color, sel: Color, sep: Color, row: Color
+    private static func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255, green: g / 255, blue: b / 255) }
     static let dark = BarPalette(band: MC.band, ink: MC.barInk, grey: MC.barGrey, divider: Color.white.opacity(0.28), hi: Color.white.opacity(0.14),
-                                 tabOn: Color.white.opacity(0.2), tabOff: Color.white.opacity(0.08), edge: .clear)
-    static let light = BarPalette(band: Color(red: 211 / 255, green: 211 / 255, blue: 215 / 255), ink: Color(white: 58 / 255), grey: Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255),
-                                  divider: Color(white: 0, opacity: 0.12), hi: Color.black.opacity(0.08), tabOn: .white, tabOff: Color.black.opacity(0.06),
-                                  edge: Color(red: 185 / 255, green: 185 / 255, blue: 189 / 255))
+                                 tabOn: c(45, 45, 46), tabOff: c(38, 38, 40), edge: c(60, 60, 61),
+                                 chip: c(60, 60, 62), chipInk: c(199, 199, 204), panel: c(35, 35, 37), sel: c(58, 58, 61), sep: c(60, 60, 61), row: c(242, 242, 247))
+    static let light = BarPalette(band: c(211, 211, 215), ink: Color(white: 58 / 255), grey: c(142, 142, 147),
+                                  divider: Color(white: 0, opacity: 0.12), hi: Color.black.opacity(0.08), tabOn: .white, tabOff: c(198, 198, 203),
+                                  edge: c(185, 185, 189),
+                                  chip: c(232, 232, 237), chipInk: c(72, 72, 74), panel: .white, sel: c(236, 236, 241), sep: c(216, 216, 221), row: c(28, 28, 30))
+}
+
+/// Тонкий хрестик закриття (малюється лініями, не символом).
+struct CloseMark: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.move(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        return p
+    }
 }
 
 extension View {
@@ -118,8 +133,9 @@ struct MonitorView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .hit("content")
                 .padding(.top, barsH)
+                .padding(.leading, browser.leftSidebar && showBars ? LeftSidebar.width : 0)   // панель зсуває сайт
                 .clipped()
-                if browser.leftSidebar, showBars { LeftSidebar().padding(.leading, 10).padding(.top, barsH + 8).padding(.bottom, 10) }
+                if browser.leftSidebar, showBars { LeftSidebar().padding(.top, barsH) }
                 if showBars {
                     VStack(spacing: 0) {
                         MonitorToolbar(tab: tab, line: browser.tabs.count <= 1)
@@ -222,16 +238,20 @@ struct MonitorTabStrip: View {
     @AppStorage("monitorTheme") private var theme = "system"
     @ObservedObject private var phone = PhoneStyle.shared
     private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var browser: BrowserStore
     var body: some View {
         HStack(spacing: 8) {
             ForEach(browser.tabs) { t in
                 TabStripItem(tab: t, active: t.id == browser.selectedID)
             }
+            SFGlyph("plus", size: 14, color: P.grey, weight: .medium)
+                .frame(width: 34, height: 34).background(P.tabOff, in: Circle())
+                .hit("newtab-strip", z: 1) { browser.newTab() }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).frame(height: 46)
-        .background(light ? BarPalette.light.band : MC.band)
+        .background(P.band)
         .environment(\.colorScheme, light ? .light : .dark)
     }
 }
@@ -245,26 +265,32 @@ struct TabStripItem: View {
     @ObservedObject var tab: BrowserTab
     var active: Bool
     var body: some View {
+        // Усі елементи вкладки на одній лінії по центру; хрестик закриття праворуч (лише в активній)
         HStack(alignment: .center, spacing: 8) {
+            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
+            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 0)
             if active {
-                SFGlyph("xmark", size: 10, color: P.grey, weight: .bold)
-                    .frame(width: 22, height: 22)
+                CloseMark().stroke(P.chipInk, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 8, height: 8)
+                    .frame(width: 22, height: 22).background(P.chip, in: Circle())
                     .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
             }
-            SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
-            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1)
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12).frame(width: 240, height: 34)
+        .padding(.leading, 12).padding(.trailing, active ? 5 : 12).frame(width: 240, height: 34)
         .background(active ? P.tabOn : P.tabOff, in: Capsule())
-        .shadow(color: .black.opacity(active ? 0.14 : 0), radius: 2, y: 1)
+        .overlay(Capsule().strokeBorder(P.edge, lineWidth: active ? 1 : 0))
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
     }
 }
 
 struct LeftSidebar: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var browser: BrowserStore
     @EnvironmentObject var favorites: FavoritesStore
+    static let width: CGFloat = 290
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header("Закладки")
@@ -272,6 +298,7 @@ struct LeftSidebar: View {
                 row(host: f.name, title: f.name, selected: false)
                     .hit("bm-\(f.id)", z: 1) { if let u = URL(string: f.url) { browser.current.load(u) } }
             }
+            Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 10).padding(.top, 10)
             header("Відкриті вкладки")
             ForEach(browser.tabs) { t in
                 row(host: t.host.isEmpty ? t.displayTitle : t.host, title: t.displayTitle, selected: t.id == browser.selectedID)
@@ -279,21 +306,21 @@ struct LeftSidebar: View {
             }
             Spacer()
         }
-        .padding(14)
-        .frame(width: 290).frame(maxHeight: .infinity, alignment: .top)
-        .lightCapsule(in: RoundedRectangle(cornerRadius: 26), edge: BarPalette.light.edge)
-        .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .frame(width: Self.width).frame(maxHeight: .infinity, alignment: .top)
+        .background(P.panel)
+        .overlay(alignment: .trailing) { Rectangle().fill(P.edge).frame(width: 1) }
     }
     private func header(_ t: String) -> some View {
-        Text(t).font(.system(size: 13, weight: .semibold)).foregroundStyle(MC.grey).padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 6)
+        Text(t.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(0.6).foregroundStyle(P.grey).padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 6)
     }
     private func row(host: String, title: String, selected: Bool) -> some View {
         HStack(spacing: 12) {
             SiteTile(host: host, size: 24)
-            Text(title).font(.system(size: 15, weight: .medium)).foregroundStyle(selected ? Theme.blue : MC.ink).lineLimit(1)
+            Text(title).font(.system(size: 15, weight: .medium)).foregroundStyle(P.row).lineLimit(1)
         }
-        .padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 38)
-        .background(selected ? Color.white.opacity(0.55) : .clear, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 40)
+        .background(selected ? P.sel : P.panel, in: RoundedRectangle(cornerRadius: 12)).padding(.vertical, 2)
     }
 }
 
