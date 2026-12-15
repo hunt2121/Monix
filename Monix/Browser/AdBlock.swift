@@ -107,7 +107,8 @@ enum AdBlock {
 
 
     /// Рушій скриптлетів із даними зі списків: `window.__mxSL = [...]` + код рушія.
-    static var scriptlets: String { !isOn ? "" : "window.__mxSL=" + (cached("scriptlets.json") ?? "[]") + ";\n" + resource("adblock-engine", "js") }
+    /// Далі наш скрипт реклами у відео YouTube (вшитий).
+    static var scriptlets: String { !isOn ? "" : "window.__mxSL=" + (cached("scriptlets.json") ?? "[]") + ";\n" + resource("adblock-engine", "js") + "\n" + bundled("adblock-youtube", "js") }
 
     // MARK: правила WebKit
     private static var lists: [WKContentRuleList] = []
