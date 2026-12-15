@@ -58,6 +58,9 @@ final class FavoritesStore: ObservableObject {
         if history.count > 300 { history.removeLast(history.count - 300) }
     }
 
+    func contains(url: String) -> Bool { items.contains { $0.url == url } }
+    func remove(url: String) { items.removeAll { $0.url == url } }
+
     func add(name: String, url: String) {
         guard !items.contains(where: { $0.url == url }) else { return }
         let l = String(name.prefix(1)).uppercased()

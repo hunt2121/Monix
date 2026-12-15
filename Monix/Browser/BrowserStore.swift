@@ -5,6 +5,8 @@ final class BrowserStore: ObservableObject {
     @Published var tabs: [BrowserTab] = []
     @Published var selectedID: UUID?
     @Published var leftSidebar = false
+    /// Меню кнопки «Поділитись» у браузері на моніторі.
+    @Published var shareMenu = false
     /// Відео розгорнуте на весь екран монітора: панелі браузера приховані.
     @Published var fullscreen = false
 

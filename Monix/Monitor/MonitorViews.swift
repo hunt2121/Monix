@@ -138,6 +138,7 @@ struct MonitorView: View {
                     }
                 }
             }
+            if browser.shareMenu, !tab.isStart, tab.url != nil { ShareMenu(tab: tab) }
             if model.route == .tabs { TabOverview() }
             CursorView()
         }
@@ -203,8 +204,8 @@ struct MonitorToolbar: View {
             HStack(spacing: 10) {
                 Spacer()
                 capsule {
-                    icon("square.and.arrow.up", id: "share", dy: -1) {
-                        if let u = tab.url { UIPasteboard.general.string = u.absoluteString }
+                    icon("square.and.arrow.up", id: "share", on: browser.shareMenu, dy: -1) {
+                        if tab.url != nil { browser.shareMenu.toggle() }
                     }
                     icon("plus", id: "newtab") { browser.newTab() }
                     icon("square.on.square", id: "tabsbtn") { browser.current.snapshot(size: .zero); model.route = .tabs }
@@ -434,5 +435,53 @@ struct SiteTile: View {
             .font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(colors[sum % colors.count], in: RoundedRectangle(cornerRadius: size * 0.28))
+    }
+}
+
+/// Меню кнопки «Поділитись» на моніторі: копіювати, вибране, системне меню (відкривається на iPhone).
+struct ShareMenu: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var favorites: FavoritesStore
+    @ObservedObject var tab: BrowserTab
+
+    var body: some View {
+        let url = tab.url?.absoluteString ?? ""
+        let fav = favorites.contains(url: url)
+        ZStack(alignment: .topTrailing) {
+            Color.clear.contentShape(Rectangle()).hit("sharemenu-scrim", z: 8) { browser.shareMenu = false }
+            VStack(spacing: 0) {
+                row("doc.on.doc", "Копіювати посилання", id: "sm-copy") { UIPasteboard.general.string = url }
+                Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 8)
+                row(fav ? "star.fill" : "star", fav ? "Прибрати з вибраного" : "Додати у вибране", id: "sm-fav") {
+                    if fav { favorites.remove(url: url) } else { favorites.add(name: tab.displayTitle, url: url) }
+                }
+                Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 8)
+                row("square.and.arrow.up", "Поділитись…", id: "sm-share") {
+                    guard let u = tab.url else { return }
+                    let vc = UIActivityViewController(activityItems: [u], applicationActivities: nil)
+                    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+                    var top = root; while let p = top?.presentedViewController { top = p }
+                    top?.present(vc, animated: true)
+                }
+            }
+            .padding(6).frame(width: 280)
+            .background(light ? Color.white : P.tabOn, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(P.edge, lineWidth: 1))
+            .padding(.top, 64).padding(.trailing, 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+    }
+    private func row(_ icon: String, _ title: String, id: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 12) {
+            SFGlyph(icon, size: 16, color: P.ink)
+            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(P.row)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14).frame(height: 44).contentShape(Rectangle())
+        .hit(id, z: 9) { action(); browser.shareMenu = false }
     }
 }
