@@ -63,7 +63,7 @@
 [var body] .frame(maxWidth: .infinity, alignment: .leading)
 [var body] .padding(.leading, 40)
 [func hint] HStack(spacing: 18) {
-[func hint] Text(icon).font(.system(size: 26)).grayscale(1).opacity(0.6).frame(width: 34)
+[func hint] Text(icon).font(.system(size: 26)).grayscale(1).opacity(0.6).frame(width: 34).offset(y: 1.5)
 [func hint] VStack(alignment: .leading, spacing: 1) {
 [func hint] Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(white: 140 / 255))
 [func hint] Text(b).font(.system(size: 15)).foregroundStyle(Color(white: 105 / 255))
