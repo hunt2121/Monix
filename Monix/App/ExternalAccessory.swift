@@ -18,6 +18,8 @@ struct ExternalMonitorModifier: ViewModifier {
                             }
                             .onDisappear { AppModel.shared.externalConnected = false; AppModel.shared.externalInfo = "—" }
                     }
+                    // Підгонка під сцену: на весь розмір, відступи безпечної зони не зменшують картинку.
+                    .ignoresSafeArea()
                 }
             }
         } else {
