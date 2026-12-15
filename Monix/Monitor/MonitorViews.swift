@@ -30,6 +30,34 @@ struct HitModifier: ViewModifier {
         })
     }
 }
+/// Вертикальне центрування тексту за висотою великої літери «H» (а не за рамкою рядка), щоб текст стояв на одній лінії зі значками.
+enum TextInk {
+    private static var cache: [String: CGFloat] = [:]
+    static func offsetY(size: CGFloat, weight: Font.Weight) -> CGFloat {
+        let key = "\(size)|\(weight)"
+        if let c = cache[key] { return c }
+        let w: UIFont.Weight = weight == .semibold ? .semibold : (weight == .medium ? .medium : (weight == .bold ? .bold : .regular))
+        let font = UIFont.systemFont(ofSize: size, weight: w)
+        let sc: CGFloat = 4, h = ceil(font.lineHeight), wd = ceil(size * 1.2)
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = sc; fmt.opaque = false
+        let img = UIGraphicsImageRenderer(size: CGSize(width: wd, height: h), format: fmt).image { _ in
+            ("H" as NSString).draw(at: .zero, withAttributes: [.font: font, .foregroundColor: UIColor.black])
+        }
+        var res: CGFloat = 0
+        if let cg = img.cgImage, let data = cg.dataProvider?.data, let p = CFDataGetBytePtr(data) {
+            let W = cg.width, H = cg.height, bpr = cg.bytesPerRow
+            var y0 = H, y1 = -1
+            for y in 0..<H { for x in 0..<W where p[y * bpr + x * 4 + 3] > 40 { y0 = min(y0, y); y1 = max(y1, y) } }
+            if y1 >= 0 { res = h / 2 - (CGFloat(y0 + y1 + 1) / 2) / sc }
+        }
+        cache[key] = res
+        return res
+    }
+}
+extension View {
+    func inkCentered(size: CGFloat, weight: Font.Weight = .regular) -> some View { offset(y: TextInk.offsetY(size: size, weight: weight)) }
+}
+
 /// Тема браузера на моніторі: «Системна» іде за темою системи, «Світла» і «Темна» — примусово.
 enum MonitorTheme {
     static func isLight(_ raw: String, _ phoneLight: Bool) -> Bool { raw == "light" || (raw != "dark" && phoneLight) }
@@ -170,8 +198,8 @@ struct MonitorToolbar: View {
                     else { Text(model.searchText).font(.system(size: 15, weight: .medium)).foregroundStyle(P.ink).lineLimit(1).truncationMode(.head).padding(.horizontal, 20) }
                 }
                 else {
-                    if tab.url != nil { Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(P.grey) }
-                    Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? P.grey : P.ink)
+                    if tab.url != nil { SFGlyph("lock.fill", size: 11, color: P.grey) }
+                    Text(tab.host.isEmpty ? "Пошук або адреса" : tab.host).font(.system(size: 15, weight: .medium)).foregroundStyle(tab.host.isEmpty ? P.grey : P.ink).inkCentered(size: 15, weight: .medium)
                 }
             }
             .frame(width: fw, height: 44)
@@ -243,14 +271,14 @@ struct TabStripItem: View {
     @ObservedObject var tab: BrowserTab
     var active: Bool
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             if active {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(P.grey)
+                SFGlyph("xmark", size: 10, color: P.grey, weight: .bold)
                     .frame(width: 22, height: 22)
                     .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
             }
             SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 17)
-            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1)
+            Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1).inkCentered(size: 13, weight: .medium)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12).frame(width: 240, height: 34)
