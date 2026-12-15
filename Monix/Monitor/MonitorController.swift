@@ -61,6 +61,17 @@ final class MonitorController: ObservableObject {
             if button == 0 { r.action() } else if button == 2 { r.secondary?() }
             return
         }
+        if button == 2, let l = local(p), let w = web {
+            w.evaluateJavaScript("__monix.ctx(\(Int(l.x)),\(Int(l.y)))") { [weak self] r, _ in
+                guard let str = r as? String, let d = str.data(using: .utf8),
+                      let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
+                DispatchQueue.main.async {
+                    self?.model?.browser.pageMenu = PageMenuInfo(pos: p, link: o["link"] as? String ?? "", img: o["img"] as? String ?? "",
+                                                                 sel: o["sel"] as? String ?? "", edit: o["edit"] as? Bool ?? false)
+                }
+            }
+            return
+        }
         if let l = local(p) { js("__monix.click(\(Int(l.x)),\(Int(l.y)),\(button))") }
     }
 
@@ -112,6 +123,13 @@ final class MonitorController: ObservableObject {
         js("__monix.key('\(name)',\(flags))")
         if !mods.isEmpty { m.mods = [] }
     }
+
+    func copySelection(cut: Bool = false) {
+        web?.evaluateJavaScript("__monix.selection()") { [weak self] r, _ in
+            if let s = r as? String, !s.isEmpty { UIPasteboard.general.string = s; if cut { self?.js("__monix.deleteSel()") } }
+        }
+    }
+    func selectAll() { js("__monix.selectAll()") }
 
     func paste() {
         guard let s = UIPasteboard.general.string else { return }

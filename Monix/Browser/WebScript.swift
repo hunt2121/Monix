@@ -102,6 +102,17 @@ enum WebScript {
     }
     M.lastClick = now; M.lastX=x; M.lastY=y;
   };
+  // Права кнопка: сайт може показати власне меню (preventDefault) — тоді нашого немає; інакше повертаємо, що під курсором.
+  M.ctx = function(x,y){
+    if (fwd('click',x,y,[2])) return null;
+    var el = at(x,y);
+    hoverTo(el,x,y);
+    pev('pointerdown',x,y,2); ev('mousedown',x,y,2); pev('pointerup',x,y,2); ev('mouseup',x,y,2);
+    var ok = el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:2,buttons:2}));
+    if (!ok) return null;
+    var a = el.closest ? el.closest('a[href]') : null, im = el.closest ? el.closest('img') : null;
+    return JSON.stringify({ link: a ? a.href : '', img: im ? (im.currentSrc || im.src || '') : '', sel: M.selection(), edit: !!editable(el) || (el===document.activeElement && !!editable(el)) });
+  };
   M.scroll = function(x,y,dx,dy){
     if (fwd('scroll',x,y,[dx,dy])) return;
     var el = at(x,y);

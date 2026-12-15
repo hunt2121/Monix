@@ -1,12 +1,16 @@
 import SwiftUI
 import Combine
 
+struct PageMenuInfo { var pos: CGPoint; var link: String; var img: String; var sel: String; var edit: Bool }
+
 final class BrowserStore: ObservableObject {
     @Published var tabs: [BrowserTab] = []
     @Published var selectedID: UUID?
     @Published var leftSidebar = false
     /// Меню кнопки «Поділитись» у браузері на моніторі.
     @Published var shareMenu = false
+    /// Меню правої кнопки на сторінці (на моніторі).
+    @Published var pageMenu: PageMenuInfo?
     /// Відео розгорнуте на весь екран монітора: панелі браузера приховані.
     @Published var fullscreen = false
 

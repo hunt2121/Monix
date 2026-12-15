@@ -140,6 +140,7 @@ struct MonitorView: View {
                 }
             }
             if browser.shareMenu, !tab.isStart, tab.url != nil { ShareMenu(tab: tab) }
+            if browser.pageMenu != nil, !tab.isStart { PageMenu(tab: tab) }
             if favorites.menuID != nil, tab.isStart { TileMenu() }
             if favorites.draft != nil { FavEditor() }
             if model.route == .tabs { TabOverview() }
@@ -442,54 +443,6 @@ struct SiteTile: View {
     }
 }
 
-/// Меню кнопки «Поділитись» на моніторі: копіювати, вибране, системне меню (відкривається на iPhone).
-struct ShareMenu: View {
-    @AppStorage("monitorTheme") private var theme = "system"
-    @ObservedObject private var phone = PhoneStyle.shared
-    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
-    private var P: BarPalette { light ? .light : .dark }
-    @EnvironmentObject var browser: BrowserStore
-    @EnvironmentObject var favorites: FavoritesStore
-    @ObservedObject var tab: BrowserTab
-
-    var body: some View {
-        let url = tab.url?.absoluteString ?? ""
-        let fav = favorites.contains(url: url)
-        ZStack(alignment: .topTrailing) {
-            Color.clear.contentShape(Rectangle()).hit("sharemenu-scrim", z: 8) { browser.shareMenu = false }
-            VStack(spacing: 0) {
-                row("doc.on.doc", "Копіювати посилання", id: "sm-copy") { UIPasteboard.general.string = url }
-                Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 8)
-                row(fav ? "star.fill" : "star", fav ? "Прибрати з вибраного" : "Додати у вибране", id: "sm-fav") {
-                    if fav { favorites.remove(url: url) } else { favorites.add(name: tab.displayTitle, url: url) }
-                }
-                Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 8)
-                row("square.and.arrow.up", "Поділитись…", id: "sm-share") {
-                    guard let u = tab.url else { return }
-                    let vc = UIActivityViewController(activityItems: [u], applicationActivities: nil)
-                    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
-                    var top = root; while let p = top?.presentedViewController { top = p }
-                    top?.present(vc, animated: true)
-                }
-            }
-            .padding(6).frame(width: 280)
-            .background(light ? Color.white : P.tabOn, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(P.edge, lineWidth: 1))
-            .padding(.top, 64).padding(.trailing, 14)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-    }
-    private func row(_ icon: String, _ title: String, id: String, action: @escaping () -> Void) -> some View {
-        HStack(spacing: 12) {
-            SFGlyph(icon, size: 16, color: P.ink)
-            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(P.row)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14).frame(height: 44).contentShape(Rectangle())
-        .hit(id, z: 9) { action(); browser.shareMenu = false }
-    }
-}
-
 /// Плитка закладки: літера на кольорі або значок сайту (якщо вибрано і він завантажився).
 struct FavIcon: View {
     let f: Favorite
@@ -505,43 +458,6 @@ struct FavIcon: View {
             } else { letter }
         }
         .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.25))
-    }
-}
-
-/// Меню правої кнопки на плитці закладки.
-struct TileMenu: View {
-    @AppStorage("monitorTheme") private var theme = "system"
-    @ObservedObject private var phone = PhoneStyle.shared
-    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
-    private var P: BarPalette { light ? .light : .dark }
-    @EnvironmentObject var browser: BrowserStore
-    @EnvironmentObject var favorites: FavoritesStore
-    var body: some View {
-        let f = favorites.items.first { $0.id == favorites.menuID }
-        let w: CGFloat = 270
-        let pos = favorites.menuPos
-        ZStack(alignment: .topLeading) {
-            Color.clear.contentShape(Rectangle()).hit("tilemenu-scrim", z: 8, secondary: { favorites.menuID = nil }) { favorites.menuID = nil }
-            if let f {
-                VStack(spacing: 0) {
-                    row("Відкрити", id: "tm-open") { if let u = URL(string: f.url) { browser.current.load(u) } }
-                    row("Відкрити в новій вкладці", id: "tm-new") { if let u = URL(string: f.url) { browser.newTab().load(u) } }
-                    Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 8)
-                    row("Змінити…", id: "tm-edit", close: false) { favorites.startEdit(f.id) }
-                    row("Видалити", id: "tm-del", red: true) { favorites.items.removeAll { $0.id == f.id } }
-                }
-                .padding(6).frame(width: w)
-                .background(light ? Color.white : P.tabOn, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(P.edge, lineWidth: 1))
-                .offset(x: min(pos.x, 1920 - w - 12), y: pos.y)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-    private func row(_ t: String, id: String, red: Bool = false, close: Bool = true, action: @escaping () -> Void) -> some View {
-        Text(t).font(.system(size: 16, weight: .medium)).foregroundStyle(red ? Color(red: 1, green: 0.27, blue: 0.23) : P.row)
-            .padding(.leading, 14).frame(maxWidth: .infinity, alignment: .leading).frame(height: 40).contentShape(Rectangle())
-            .hit(id, z: 9) { if close { favorites.menuID = nil }; action() }
     }
 }
 
@@ -619,5 +535,150 @@ struct FavEditor: View {
             .background(on ? (light ? Color.white : P.tabOn) : .clear, in: RoundedRectangle(cornerRadius: 9))
             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(on ? P.edge : .clear, lineWidth: 1))
             .hit(id, z: 9, action: action)
+    }
+}
+
+// MARK: меню правої кнопки: один вигляд для всіх
+enum MenuEntry {
+    case item(String, red: Bool = false, enabled: Bool = true, close: Bool = true, action: () -> Void)
+    case sep
+}
+
+/// Спільне меню на моніторі: ширина 260, рядок 40, радіус 14, суцільний фон, без значків.
+/// `pos` — лівий верхній кут; з `trailing` — правий верхній. Клік поза меню (будь-якою кнопкою) закриває його.
+struct MonitorMenu: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
+    let id: String
+    let entries: [MenuEntry]
+    let pos: CGPoint
+    var trailing = false
+    let onClose: () -> Void
+    static let width: CGFloat = 260
+
+    var body: some View {
+        let h = entries.reduce(CGFloat(12)) { acc, e in if case .sep = e { return acc + 9 } else { return acc + 40 } }
+        GeometryReader { g in
+            let x = trailing ? g.size.width - 14 - Self.width : min(pos.x, g.size.width - Self.width - 12)
+            let y = min(pos.y, max(0, g.size.height - h - 12))
+            ZStack(alignment: .topLeading) {
+                Color.clear.contentShape(Rectangle()).hit("\(id)-scrim", z: 8, secondary: onClose) { onClose() }
+                VStack(spacing: 0) {
+                    ForEach(Array(entries.enumerated()), id: \.offset) { i, e in
+                        switch e {
+                        case .sep: Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 8).padding(.vertical, 4)
+                        case let .item(t, red, en, close, act):
+                            Text(t).font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(!en ? P.grey.opacity(0.7) : (red ? Color(red: 1, green: 0.27, blue: 0.23) : P.row))
+                                .padding(.leading, 14).frame(maxWidth: .infinity, alignment: .leading).frame(height: 40).contentShape(Rectangle())
+                                .hit("\(id)-\(i)", z: 9) { if en { if close { onClose() }; act() } }
+                        }
+                    }
+                }
+                .padding(6).frame(width: Self.width)
+                .background(light ? Color.white : P.tabOn, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(P.edge, lineWidth: 1))
+                .offset(x: x, y: y)
+            }
+        }
+    }
+}
+
+/// Меню кнопки «Поділитись».
+struct ShareMenu: View {
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var favorites: FavoritesStore
+    @ObservedObject var tab: BrowserTab
+    var body: some View {
+        let url = tab.url?.absoluteString ?? ""
+        let fav = favorites.contains(url: url)
+        MonitorMenu(id: "sm", entries: [
+            .item("Копіювати посилання") { UIPasteboard.general.string = url },
+            .sep,
+            .item(fav ? "Прибрати з вибраного" : "Додати у вибране") {
+                if fav { favorites.remove(url: url) } else { favorites.add(name: tab.displayTitle, url: url) }
+            },
+            .sep,
+            .item("Поділитись…") { if let u = tab.url { presentShare(u) } },
+        ], pos: CGPoint(x: 1920 - 14, y: 64), trailing: true) { browser.shareMenu = false }
+    }
+}
+
+func presentShare(_ u: URL) {
+    let vc = UIActivityViewController(activityItems: [u], applicationActivities: nil)
+    var top = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+    while let p = top?.presentedViewController { top = p }
+    top?.present(vc, animated: true)
+}
+
+/// Меню правої кнопки на плитці закладки.
+struct TileMenu: View {
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var favorites: FavoritesStore
+    var body: some View {
+        if let f = favorites.items.first(where: { $0.id == favorites.menuID }) {
+            MonitorMenu(id: "tm", entries: [
+                .item("Відкрити") { if let u = URL(string: f.url) { browser.current.load(u) } },
+                .item("Відкрити в новій вкладці") { if let u = URL(string: f.url) { browser.newTab().load(u) } },
+                .sep,
+                .item("Змінити…", close: false) { favorites.startEdit(f.id) },
+                .item("Видалити", red: true) { favorites.items.removeAll { $0.id == f.id } },
+            ], pos: favorites.menuPos) { favorites.menuID = nil }
+        }
+    }
+}
+
+/// Меню правої кнопки на сторінці: набір залежить від того, що під курсором.
+struct PageMenu: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var settings: SettingsStore
+    @ObservedObject var tab: BrowserTab
+    var body: some View {
+        if let i = browser.pageMenu {
+            MonitorMenu(id: "pm", entries: entries(i), pos: i.pos) { browser.pageMenu = nil }
+        }
+    }
+    private func entries(_ i: PageMenuInfo) -> [MenuEntry] {
+        let m = model.monitor
+        var e: [MenuEntry] = []
+        let hasSel = !i.sel.isEmpty
+        if !i.link.isEmpty, let u = URL(string: i.link) {
+            e += [.item("Відкрити в новій вкладці") { browser.newTab().load(u) },
+                  .item("Копіювати посилання") { UIPasteboard.general.string = i.link },
+                  .item("Поділитись…") { presentShare(u) }, .sep]
+        }
+        if !i.img.isEmpty, let u = URL(string: i.img) {
+            e += [.item("Відкрити зображення в новій вкладці") { browser.newTab().load(u) },
+                  .item("Копіювати зображення") {
+                      URLSession.shared.dataTask(with: u) { d, _, _ in
+                          DispatchQueue.main.async {
+                              if let d, let im = UIImage(data: d) { UIPasteboard.general.image = im } else { UIPasteboard.general.string = i.img }
+                          }
+                      }.resume()
+                  },
+                  .item("Копіювати адресу зображення") { UIPasteboard.general.string = i.img }, .sep]
+        }
+        if i.edit {
+            e += [.item("Вирізати", enabled: hasSel) { m.copySelection(cut: true) },
+                  .item("Копіювати", enabled: hasSel) { m.copySelection() },
+                  .item("Вставити", enabled: UIPasteboard.general.hasStrings) { m.paste() },
+                  .sep, .item("Вибрати все") { m.selectAll() }]
+        } else if hasSel {
+            let q = String(i.sel.prefix(200))
+            e += [.item("Копіювати") { m.copySelection() },
+                  .item("Шукати: «\(String(q.prefix(18)))\(q.count > 18 ? "…" : "")»") { if let u = settings.searchEngine.url(for: q) { browser.newTab().load(u) } },
+                  .sep, .item("Вибрати все") { m.selectAll() }]
+        } else if i.link.isEmpty && i.img.isEmpty {
+            e += [.item("Назад", enabled: tab.canGoBack) { tab.goBack() },
+                  .item("Вперед", enabled: tab.canGoForward) { tab.goForward() },
+                  .item("Оновити") { tab.reload() },
+                  .sep, .item("Вибрати все") { m.selectAll() }]
+            if let u = tab.url { e += [.item("Поділитись…") { presentShare(u) }] }
+        }
+        if case .sep? = e.last { e.removeLast() }
+        return e
     }
 }
