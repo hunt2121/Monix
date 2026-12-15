@@ -362,22 +362,28 @@ struct StartPage: View {
 }
 
 struct TabOverview: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var browser: BrowserStore
     var body: some View {
         ZStack(alignment: .top) {
-            Color(red: 196 / 255, green: 198 / 255, blue: 206 / 255)
+            (light ? Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255) : Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255))
             VStack(spacing: 0) {
-                MC.bar.frame(height: 52).overlay(Text("Огляд вкладок").font(.system(size: 15, weight: .medium)).foregroundStyle(MC.ink))
-                    .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(540), spacing: 60), count: 3), spacing: 80) {
+                P.band.frame(height: 52)
+                    .overlay(Text("Огляд вкладок · \(browser.tabs.count)").font(.system(size: 15, weight: .medium)).foregroundStyle(P.row))
+                    .overlay(alignment: .bottom) { Rectangle().fill(P.edge).frame(height: 1) }
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(540), spacing: 60), count: 3), spacing: 36) {
                     ForEach(browser.tabs) { t in OverviewCard(tab: t) }
-                }.padding(.top, 88)
+                }.padding(.top, 44)
                 Spacer()
             }
             VStack { Spacer()
-                Text("+ Нова вкладка").font(.system(size: 15, weight: .medium)).foregroundStyle(MC.ink)
-                    .frame(width: 220, height: 36).background(.white, in: Capsule())
+                Text("+ Нова вкладка").font(.system(size: 15, weight: .medium)).foregroundStyle(P.row)
+                    .frame(width: 220, height: 36).background(P.tabOn, in: Capsule())
+                    .overlay(Capsule().strokeBorder(P.edge, lineWidth: 1))
                     .hit("ov-new", z: 5) { browser.newTab(); model.route = .control }
                     .padding(.bottom, 24)
             }
@@ -386,52 +392,43 @@ struct TabOverview: View {
 }
 
 struct OverviewCard: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var browser: BrowserStore
     @ObservedObject var tab: BrowserTab
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(tab.displayTitle).font(.system(size: 18, weight: .bold)).foregroundStyle(MC.ink).lineLimit(1)
-                Spacer()
-                Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(MC.grey).frame(width: 30, height: 30)
-                    .hit("ovclose-\(tab.id)", z: 6) { browser.close(tab.id) }
+        let sel = tab.id == browser.selectedID
+        VStack(spacing: 0) {
+            // мініатюра на всю ширину картки, хрестик у куті на суцільному колі
+            Group { if let i = tab.thumbnail { Image(uiImage: i).resizable().scaledToFill() } else { P.chip } }
+                .frame(width: 540, height: 280).clipped()
+                .overlay(alignment: .topTrailing) {
+                    CloseMark().stroke(P.chipInk, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 10, height: 10)
+                        .frame(width: 34, height: 34).background(P.panel, in: Circle())
+                        .padding(14)
+                        .hit("ovclose-\(tab.id)", z: 6) { browser.close(tab.id) }
+                }
+            HStack(spacing: 14) {
+                SiteTile(host: tab.host.isEmpty ? tab.displayTitle : tab.host, size: 44)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(tab.displayTitle).font(.system(size: 20, weight: .bold)).foregroundStyle(P.row).lineLimit(1)
+                    if !tab.host.isEmpty { Text(tab.host).font(.system(size: 15)).foregroundStyle(P.grey).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
             }
-            Group { if let i = tab.thumbnail { Image(uiImage: i).resizable().scaledToFill() } else { MC.field } }
-                .frame(width: 500, height: 230).clipShape(RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal, 22).frame(width: 540, height: 108)
         }
-        .padding(20).frame(width: 540, height: 360, alignment: .top)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.blue, lineWidth: tab.id == browser.selectedID ? 3 : 0))
+        .frame(width: 540, height: 388)
+        .background(P.panel, in: RoundedRectangle(cornerRadius: 26))
+        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(sel ? Theme.blue : P.edge, lineWidth: sel ? 3 : 1))
         .hit("ovtab-\(tab.id)", z: 5) { browser.select(tab.id); model.route = .control }
     }
 }
 
-struct CursorView: View {
-    @EnvironmentObject var cursor: CursorModel
-    @EnvironmentObject var settings: SettingsStore
-    var body: some View {
-        let k = CGFloat(settings.cursorScale) * 1.4
-        Path { p in
-            p.move(to: .zero); p.addLine(to: CGPoint(x: 0, y: 17)); p.addLine(to: CGPoint(x: 4.5, y: 13))
-            p.addLine(to: CGPoint(x: 8, y: 20)); p.addLine(to: CGPoint(x: 10.5, y: 19)); p.addLine(to: CGPoint(x: 7, y: 12)); p.addLine(to: CGPoint(x: 13, y: 12)); p.closeSubpath()
-        }
-        .fill(Color.black)
-        .overlay(Path { p in
-            p.move(to: .zero); p.addLine(to: CGPoint(x: 0, y: 17)); p.addLine(to: CGPoint(x: 4.5, y: 13))
-            p.addLine(to: CGPoint(x: 8, y: 20)); p.addLine(to: CGPoint(x: 10.5, y: 19)); p.addLine(to: CGPoint(x: 7, y: 12)); p.addLine(to: CGPoint(x: 13, y: 12)); p.closeSubpath()
-        }.stroke(Color.white, lineWidth: 1.2))
-        .frame(width: 13, height: 20, alignment: .topLeading)
-        .scaleEffect(k, anchor: .topLeading)
-        .offset(x: cursor.pos.x, y: cursor.pos.y)
-        .opacity(cursor.visible ? 1 : 0)
-        .animation(.easeOut(duration: 0.1), value: cursor.visible)
-        .allowsHitTesting(false)
-    }
-}
-
-
-/// Значок сайту: літера на кольоровій плитці (колір стабільний за назвою хоста).
 struct SiteTile: View {
     let host: String
     var size: CGFloat = 20
