@@ -30,14 +30,14 @@ struct HitModifier: ViewModifier {
         })
     }
 }
-/// Кольори панелі браузера на моніторі: темна (як було) і світла (панель #E7E7E7, білі капсули; вибір автора).
+/// Кольори панелі браузера на моніторі: темна (як було) і світла (панель #D3D3D7, білі капсули; вибір автора).
 struct BarPalette {
     let band: Color, ink: Color, grey: Color, divider: Color, hi: Color, tabOn: Color, tabOff: Color, edge: Color
     static let dark = BarPalette(band: MC.band, ink: MC.barInk, grey: MC.barGrey, divider: Color.white.opacity(0.28), hi: Color.white.opacity(0.14),
                                  tabOn: Color.white.opacity(0.2), tabOff: Color.white.opacity(0.08), edge: .clear)
-    static let light = BarPalette(band: Color(red: 231 / 255, green: 231 / 255, blue: 231 / 255), ink: Color(white: 58 / 255), grey: Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255),
+    static let light = BarPalette(band: Color(red: 211 / 255, green: 211 / 255, blue: 215 / 255), ink: Color(white: 58 / 255), grey: Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255),
                                   divider: Color(white: 0, opacity: 0.12), hi: Color.black.opacity(0.08), tabOn: .white, tabOff: Color.black.opacity(0.06),
-                                  edge: Color(red: 201 / 255, green: 201 / 255, blue: 201 / 255))
+                                  edge: Color(red: 185 / 255, green: 185 / 255, blue: 189 / 255))
 }
 
 extension View {
