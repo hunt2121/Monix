@@ -186,13 +186,19 @@ enum WebScript {
     if (/^(move|click|mousedown|mouseup|scroll)$/.test(k)) {
       W[k] = function(x, y){
         var v = window.visualViewport, dx = v ? v.offsetLeft : 0, dy = v ? v.offsetTop : 0;
+        // Зсув додаємо лише коли видима область така сама за розміром, як вікно розкладки (відставання вікна розкладки). Якщо visualViewport менший
+        // (наприклад 1920x792 при вікні 1920x1020 — частину вебвʼю система вважає закритою), зсув (до 228) не відповідає тому, що видно на екрані,
+        // і вказівник опиняється вище кнопки (скріншот автора, animevost.org).
+        var same = !v || (Math.abs(v.width - innerWidth) < 2 && Math.abs(v.height - innerHeight) < 2);
+        var rdx = dx, rdy = dy;
+        if (!same) { dx = 0; dy = 0; }
         // Діагностика: коли зсув ≠ 0, один рядок у журнал (не частіше, ніж при зміні значення).
         try {
-          var sig = Math.round(dx) + ',' + Math.round(dy);
-          if ((Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) && M.__sig !== sig) {
+          var sig = Math.round(rdx) + ',' + Math.round(rdy) + (same ? '' : ' (не додано)');
+          if ((Math.abs(rdx) > 0.5 || Math.abs(rdy) > 0.5) && M.__sig !== sig) {
             M.__sig = sig;
             window.webkit.messageHandlers.mxvdiag.postMessage('Зсув visualViewport ' + location.host + ': offset ' + sig + ', vv ' + Math.round(v.width) + 'x' + Math.round(v.height) + ' scale ' + v.scale + ', inner ' + innerWidth + 'x' + innerHeight + ', scrollY ' + Math.round(scrollY) + ', fs=' + (document.fullscreenElement ? 'так' : (document.querySelector('[data-mxfs]') ? 'імітація' : 'ні')) + ', op ' + k);
-          } else if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) M.__sig = '';
+          } else if (Math.abs(rdx) <= 0.5 && Math.abs(rdy) <= 0.5) M.__sig = '';
         } catch(e){}
         return M[k].apply(M, [x + dx, y + dy].concat([].slice.call(arguments, 2)));
       };
