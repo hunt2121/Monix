@@ -3,9 +3,10 @@ import WebKit
 
 private enum MC {
     /// Панель: iOS 26+ прозора (чорне розмиття малює скрипт у сторінці); суцільний чорний на старіших.
-    static var band: some View {
+    /// start: початкова сторінка нативна (скрипт розмиття на неї не діє), тому панель суцільна темна.
+    static func band(start: Bool) -> some View {
         ZStack {
-            if BrowserTab.pageUnderBars { Color.clear } else { Color.black }
+            if !BrowserTab.pageUnderBars { Color.black } else if start { Color(red: 15 / 255, green: 15 / 255, blue: 15 / 255) } else { Color.clear }
         }
     }
     static let barInk = Color(white: 0.95)
@@ -117,7 +118,7 @@ struct MonitorToolbar: View {
         let focus = model.route == .search
         let fw: CGFloat = focus ? 860 : 760
         ZStack {
-            MC.band
+            MC.band(start: tab.isStart)
             HStack(spacing: 10) {
                 capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
                 capsule {
@@ -190,7 +191,7 @@ struct MonitorTabStrip: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).frame(height: 46)
-        .background(MC.band)
+        .background(MC.band(start: browser.current.isStart))
         .environment(\.colorScheme, .dark)
     }
 }
