@@ -2,6 +2,10 @@ import SwiftUI
 import WebKit
 
 private enum MC {
+    /// Панель: матове скло (як у Safari), трохи темніше за капсули з Liquid Glass.
+    static var band: some View {
+        ZStack { Rectangle().fill(.regularMaterial); Color.black.opacity(0.07) }
+    }
     static let bar = Color(red: 248 / 255, green: 248 / 255, blue: 250 / 255)
     static let field = Color(red: 221 / 255, green: 221 / 255, blue: 224 / 255)
     static let ink = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
@@ -109,7 +113,7 @@ struct MonitorToolbar: View {
         let focus = model.route == .search
         let fw: CGFloat = focus ? 860 : 760
         ZStack {
-            Rectangle().fill(.ultraThinMaterial)
+            MC.band
             HStack(spacing: 10) {
                 capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
                 capsule {
@@ -178,7 +182,7 @@ struct MonitorTabStrip: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).frame(height: 46)
-        .background(.ultraThinMaterial)
+        .background(MC.band)
         .overlay(alignment: .bottom) { Rectangle().fill(MC.line).frame(height: 1) }
     }
 }
