@@ -9,6 +9,7 @@ struct MonixApp: App {
             RootView()
                 .modifier(AppEnvironment())
                 .preferredColorScheme(.dark)
+                .modifier(ExternalMonitorModifier())
         }
     }
 }
