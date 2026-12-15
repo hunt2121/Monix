@@ -11,6 +11,8 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
     @Published var canGoBack = false
     @Published var canGoForward = false
     @Published var thumbnail: UIImage?
+    /// Колір сторінки зверху (theme-color або фон сторінки): панель браузера бере його, як Safari.
+    @Published var pageColor: UIColor?
     var onNewTab: ((URLRequest) -> Void)?
     var onCommit: ((BrowserTab) -> Void)?
     var onFullscreen: ((Bool) -> Void)?
@@ -78,9 +80,29 @@ final class BrowserTab: NSObject, ObservableObject, Identifiable, WKNavigationDe
         w.publisher(for: \.url).receive(on: DispatchQueue.main).sink { [weak self] in self?.url = $0 }.store(in: &bag)
         w.publisher(for: \.title).receive(on: DispatchQueue.main).sink { [weak self] in self?.title = $0 ?? "" }.store(in: &bag)
         w.publisher(for: \.estimatedProgress).receive(on: DispatchQueue.main).sink { [weak self] in self?.progress = $0 }.store(in: &bag)
+        if #available(iOS 15.0, *) {
+            w.publisher(for: \.themeColor).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updatePageColor() }.store(in: &bag)
+            w.publisher(for: \.underPageBackgroundColor).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updatePageColor() }.store(in: &bag)
+        }
         w.publisher(for: \.isLoading).receive(on: DispatchQueue.main).sink { [weak self] in self?.isLoading = $0 }.store(in: &bag)
         w.publisher(for: \.canGoBack).receive(on: DispatchQueue.main).sink { [weak self] in self?.canGoBack = $0 }.store(in: &bag)
         w.publisher(for: \.canGoForward).receive(on: DispatchQueue.main).sink { [weak self] in self?.canGoForward = $0 }.store(in: &bag)
+    }
+
+    private func updatePageColor() {
+        guard #available(iOS 15.0, *) else { return }
+        var c = webView.themeColor ?? webView.underPageBackgroundColor
+        var a: CGFloat = 0
+        if let cc = c, !cc.getRed(nil, green: nil, blue: nil, alpha: &a) || a < 0.5 { c = nil }
+        pageColor = c
+    }
+    /// Колір панелі: колір сторінки або майже білий із відтінком (як світла панель Safari).
+    var barTint: Color { Color(pageColor ?? UIColor(red: 250 / 255, green: 249 / 255, blue: 252 / 255, alpha: 1)) }
+    var barDark: Bool {
+        guard let c = pageColor else { return false }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard c.getRed(&r, green: &g, blue: &b, alpha: &a) else { return false }
+        return 0.299 * r + 0.587 * g + 0.114 * b < 0.5
     }
 
     var isStart: Bool { url == nil && !isLoading }
