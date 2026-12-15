@@ -291,14 +291,14 @@ struct TabStripItem: View {
                 Text(tab.displayTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? P.ink : P.grey).lineLimit(1).truncationMode(.tail)
                     .capCentered(size: 13, weight: .medium)
             }
-            Spacer(minLength: 0)
+            if width >= 72 { Spacer(minLength: 0) }
             if active {
                 CloseMark().stroke(P.chipInk, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 8, height: 8)
                     .frame(width: 22, height: 22).background(P.chip, in: Circle())
                     .hit("closeTab-\(tab.id)", z: 2) { browser.close(tab.id) }
             }
         }
-        .padding(.leading, width >= 72 ? 12 : 8).padding(.trailing, active ? 5 : (width >= 72 ? 12 : 8)).frame(width: width, height: 34)
+        .padding(.leading, width >= 72 ? 12 : 0).padding(.trailing, active ? 5 : (width >= 72 ? 12 : 0)).frame(width: width, height: 34)
         .background(active ? P.tabOn : P.tabOff, in: Capsule())
         .overlay(Capsule().strokeBorder(P.edge, lineWidth: active ? 1 : 0))
         .hit("tab-\(tab.id)", z: 1) { browser.select(tab.id) }
@@ -746,7 +746,10 @@ struct BookmarksBar: View {
     @EnvironmentObject var browser: BrowserStore
     @EnvironmentObject var favorites: FavoritesStore
 
-    static func width(_ f: Favorite) -> CGFloat { 16 + 20 + 8 + CGFloat(f.name.count) * 8.5 }
+    /// Назва на панелі закладок — не довша за 25 символів (далі «…»).
+    static let maxName = 25
+    static func shortName(_ n: String) -> String { n.count > maxName ? String(n.prefix(maxName)) + "…" : n }
+    static func width(_ f: Favorite) -> CGFloat { 16 + 20 + 8 + CGFloat(shortName(f.name).count) * 8.5 }
     /// Скільки закладок влізає; решта йде в меню «»».
     static func split(_ all: [Favorite]) -> (shown: [Favorite], hidden: [Favorite]) {
         let avail: CGFloat = 1920 - 28 - 40
@@ -785,7 +788,7 @@ private struct BookmarkItem: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             FavIcon(f: f, size: 20).frame(width: 20, height: 20)
-            Text(f.name).font(.system(size: 14, weight: .medium)).foregroundStyle(P.row).lineLimit(1).frame(height: 20)
+            Text(BookmarksBar.shortName(f.name)).font(.system(size: 14, weight: .medium)).foregroundStyle(P.row).lineLimit(1).frame(height: 20)
         }
         .padding(.horizontal, 8).frame(height: 30)
         .background(mon.hoverID == "bm-\(f.id)" ? P.sel : .clear, in: RoundedRectangle(cornerRadius: 9))
