@@ -162,6 +162,13 @@
         else if (net.length < maxNet) { net.push(r.rule); st.net++; }
       });
     });
+    // Без дублікатів: однакові загальні селектори лишаємо один раз; селектор, що вже є в загальних, у правилах сайту не повторюємо.
+    var gSeen = {};
+    genericSel = genericSel.filter(function(x){ if (gSeen[x]) return false; gSeen[x] = 1; return true; });
+    Object.keys(domSel).forEach(function(d){
+      domSel[d] = domSel[d].filter(function(x, k, arr){ return !gSeen[x] && arr.indexOf(x) === k; });
+      if (!domSel[d].length) delete domSel[d];
+    });
     var cosmetic = [];
     for (var i = 0; i < genericSel.length; i += 60) cosmetic.push({ trigger: { 'url-filter': '.*' }, action: { type: 'css-display-none', selector: genericSel.slice(i, i + 60).join(', ') } });
     var nd = 0;
