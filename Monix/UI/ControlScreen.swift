@@ -63,10 +63,10 @@ struct TrackpadCard: View {
         } else {
             if trackpadHints {
                 VStack(alignment: .leading, spacing: 22) {
-                    hint("hand.point.up.left", "Тягніть", "щоб рухати курсор")
-                    hint("hand.tap", "Торкніться", "щоб клікнути")
-                    hint("hand.tap", "Утримуйте й тягніть", "щоб виділити")
-                    hint("hand.point.up.braille", "Два пальці", "щоб прокручувати")
+                    hint("☝️", "Тягніть", "щоб рухати курсор")
+                    hint("👆", "Торкніться", "щоб клікнути")
+                    hint("👆", "Утримуйте й тягніть", "щоб виділити")
+                    hint("✌️", "Два пальці", "щоб прокручувати")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 40)
@@ -76,7 +76,7 @@ struct TrackpadCard: View {
 
     private func hint(_ icon: String, _ a: String, _ b: String) -> some View {
         HStack(spacing: 18) {
-            Image(systemName: icon).font(.system(size: 26)).foregroundStyle(Color(white: 105 / 255)).frame(width: 34)
+            Text(icon).font(.system(size: 26)).grayscale(1).opacity(0.6).frame(width: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(white: 140 / 255))
                 Text(b).font(.system(size: 15)).foregroundStyle(Color(white: 105 / 255))
