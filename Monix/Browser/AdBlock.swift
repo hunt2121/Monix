@@ -30,12 +30,8 @@ enum AdBlock {
         ("adguard-annoyances", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_14_Annoyances/filter.txt"),
         ("adguard-ru", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_1_Russian/filter.txt"),
         ("adguard-uk", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_23_Ukrainian/filter.txt"),
-        ("adguard-de", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_6_German/filter.txt"),
-        ("adguard-fr", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_16_French/filter.txt"),
-        ("adguard-es", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_9_Spanish/filter.txt"),
-        ("adguard-nl", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_8_Dutch/filter.txt"),
     ]
-    private static let converterVersion = 8
+    private static let converterVersion = 9
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
