@@ -82,35 +82,6 @@ struct ProminentCapsule<Content: View>: View {
     }
 }
 
-/// Оптичне центрування системних значків: символ iOS малюється в рамці з власними полями, тож його фарба
-/// не завжди по центру. Один раз малюємо символ у бітмап, знаходимо справжні межі фарби й повертаємо зсув до центру рамки.
-enum SFInk {
-    private static var cache: [String: CGSize] = [:]
-    static func offset(_ name: String, size: CGFloat, weight: Font.Weight) -> CGSize {
-        let key = "\(name)|\(size)|\(weight)"
-        if let c = cache[key] { return c }
-        let w: UIImage.SymbolWeight = weight == .semibold ? .semibold : (weight == .medium ? .medium : (weight == .bold ? .bold : .regular))
-        let cfg = UIImage.SymbolConfiguration(pointSize: size, weight: w)
-        guard let img = UIImage(systemName: name, withConfiguration: cfg)?.withTintColor(.black, renderingMode: .alwaysOriginal) else { return .zero }
-        let pad = ceil(size), sc: CGFloat = 4
-        let cw = img.size.width + 2 * pad, ch = img.size.height + 2 * pad
-        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = sc; fmt.opaque = false
-        let r = UIGraphicsImageRenderer(size: CGSize(width: cw, height: ch), format: fmt).image { _ in img.draw(at: CGPoint(x: pad, y: pad)) }
-        var res = CGSize.zero
-        if let cg = r.cgImage, let data = cg.dataProvider?.data, let p = CFDataGetBytePtr(data) {
-            let W = cg.width, H = cg.height, bpr = cg.bytesPerRow
-            var x0 = W, x1 = -1, y0 = H, y1 = -1
-            for y in 0..<H { for x in 0..<W where p[y * bpr + x * 4 + 3] > 40 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y) } }
-            if x1 >= 0 {
-                let inkX = (CGFloat(x0 + x1 + 1) / 2) / sc, inkY = (CGFloat(y0 + y1 + 1) / 2) / sc
-                res = CGSize(width: cw / 2 - inkX, height: ch / 2 - inkY)
-            }
-        }
-        cache[key] = res
-        return res
-    }
-}
-
 /// Системний значок (SF Symbols), як у браузері на моніторі.
 struct SFGlyph: View {
     let name: String
@@ -120,10 +91,7 @@ struct SFGlyph: View {
     init(_ name: String, size: CGFloat = 20, color: Color = Theme.ink, weight: Font.Weight = .regular) {
         self.name = name; self.size = size; self.color = color; self.weight = weight
     }
-    var body: some View {
-        let o = SFInk.offset(name, size: size, weight: weight)
-        return Image(systemName: name).font(.system(size: size, weight: weight)).foregroundStyle(color).offset(x: o.width, y: o.height)
-    }
+    var body: some View { Image(systemName: name).font(.system(size: size, weight: weight)).foregroundStyle(color) }
 }
 
 /// Іконка вкладок (однакова на iPhone і на моніторі).
