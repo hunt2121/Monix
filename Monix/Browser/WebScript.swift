@@ -697,7 +697,7 @@ enum WebScript {
     var b = document.getElementById('mx-bar-blur');
     if (!H) { if (s) s.remove(); if (b) b.remove(); return; }
     if (!b) { b = document.createElement('div'); b.id = 'mx-bar-blur'; (document.documentElement).appendChild(b); }
-    b.style.cssText = 'position:fixed;top:0;left:0;right:0;height:' + H + 'px;z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2);margin:0;padding:0;border:0;transform:none';
+    b.style.cssText = 'position:fixed;top:0;left:0;right:0;height:' + H + 'px;z-index:2147483647;pointer-events:none;background:rgba(15,15,15,.72);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);margin:0;padding:0;border:0;transform:none';
     if (!s) { s = document.createElement('style'); s.id = STYLE; (document.head || document.documentElement).appendChild(s); }
     s.textContent = 'html{padding-top:' + H + 'px !important;scroll-padding-top:' + H + 'px !important;box-sizing:border-box !important}';
   }

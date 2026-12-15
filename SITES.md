@@ -246,3 +246,6 @@
 
 ## Чорне розмиття панелі (iOS 26+)
 - Скрипт `barShift` додає `div#mx-bar-blur` (fixed, висота панелі, `backdrop-filter: blur(24px)`, чорний 55 %, z-index макс., pointer-events:none); нативна панель прозора. Сам div скрипт не зсуває. iOS 17–25: панель суцільна чорна.
+
+## Матове скло панелі (як у YouTube)
+- `#mx-bar-blur`: фон rgba(15,15,15,.72), blur(40px) saturate(1.8) замість чорного 55 % і blur(24px).
