@@ -298,23 +298,33 @@ struct LeftSidebar: View {
 struct StartPage: View {
     @EnvironmentObject var favorites: FavoritesStore
     @EnvironmentObject var browser: BrowserStore
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    /// Фон «Чверті кіл», Графіт: темна — фон #1C1C1E, кола #2E2E32; світла — фон #F2F2F7, кола #DCDCE2.
+    private var bg: Color { light ? Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255) : Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255) }
+    private var circle: Color { light ? Color(red: 220 / 255, green: 220 / 255, blue: 226 / 255) : Color(red: 46 / 255, green: 46 / 255, blue: 50 / 255) }
+    private var text: Color { light ? Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255) : .white }
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 40 / 255, green: 70 / 255, blue: 150 / 255), Color(red: 100 / 255, green: 120 / 255, blue: 120 / 255)], startPoint: .top, endPoint: .bottom)
+            bg
+            Circle().fill(circle).frame(width: 1120, height: 1120).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).offset(x: -560, y: -560)
+            Circle().fill(circle).frame(width: 1120, height: 1120).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).offset(x: 560, y: 560)
             VStack(spacing: 36) {
-                Text("Вибране").font(.system(size: 32, weight: .bold)).foregroundStyle(.white)
+                Text("Вибране").font(.system(size: 32, weight: .bold)).foregroundStyle(text)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(100), spacing: 20), count: 4), spacing: 28) {
                     ForEach(favorites.items) { f in
                         VStack(spacing: 14) {
                             Text(f.letter).font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
                                 .frame(width: 80, height: 80).background(f.swiftColor, in: RoundedRectangle(cornerRadius: 20))
-                            Text(f.name).font(.system(size: 15, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+                            Text(f.name).font(.system(size: 15, weight: .medium)).foregroundStyle(text).lineLimit(1)
                         }
                         .hit("fav-\(f.id)", z: 1) { if let u = URL(string: f.url) { browser.current.load(u) } }
                     }
                 }
             }
         }
+        .clipped()
     }
 }
 
