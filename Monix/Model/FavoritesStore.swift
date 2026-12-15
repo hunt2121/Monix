@@ -6,12 +6,56 @@ struct Favorite: Identifiable, Codable, Equatable {
     var letter: String
     var color: [Double]   // r, g, b 0...1
     var url: String
+    /// Показувати значок сайту замість літери (nil = літера).
+    var siteIcon: Bool? = nil
     var swiftColor: Color { Color(red: color[0], green: color[1], blue: color[2]) }
 }
 
 final class FavoritesStore: ObservableObject {
     @Published var items: [Favorite] { didSet { save() } }
     @Published var history: [HistoryEntry] { didSet { scheduleSaveHistory() } }
+    /// Меню правої кнопки на плитці (на моніторі) і вікно «Змінити закладку».
+    @Published var menuID: UUID?
+    @Published var menuPos: CGPoint = .zero
+    @Published var draft: Favorite?
+    /// Поле, у яке йде набір: 0 назва, 1 адреса, 2 літера.
+    @Published var field = 0
+
+    static let palette: [[Double]] = [c(72, 72, 78), c(255, 69, 58), c(255, 159, 10), c(255, 214, 10), c(48, 209, 88), c(10, 132, 255), c(191, 90, 242), c(255, 55, 95)]
+    func startEdit(_ id: UUID) {
+        guard let f = items.first(where: { $0.id == id }) else { return }
+        draft = f; field = 0; menuID = nil
+    }
+    func cancelEdit() { draft = nil }
+    func applyEdit() {
+        guard var d = draft, let i = items.firstIndex(where: { $0.id == d.id }) else { draft = nil; return }
+        var u = d.url.trimmingCharacters(in: .whitespaces)
+        if !u.isEmpty, !u.contains("://") { u = "https://" + u }
+        if !u.isEmpty { d.url = u }
+        let host = URL(string: d.url)?.host ?? d.url
+        if d.name.trimmingCharacters(in: .whitespaces).isEmpty { d.name = host }
+        if d.letter.isEmpty { d.letter = String(d.name.prefix(1)).uppercased() }
+        items[i] = d; draft = nil
+    }
+    func deleteDraft() { if let d = draft { items.removeAll { $0.id == d.id } }; draft = nil }
+    func input(_ t: String) {
+        guard var d = draft else { return }
+        switch field {
+        case 0: d.name += t
+        case 1: d.url += t
+        default: d.letter = String((d.letter + t).suffix(1)).uppercased()
+        }
+        draft = d
+    }
+    func backspace() {
+        guard var d = draft else { return }
+        switch field {
+        case 0: if !d.name.isEmpty { d.name.removeLast() }
+        case 1: if !d.url.isEmpty { d.url.removeLast() }
+        default: d.letter = ""
+        }
+        draft = d
+    }
 
     struct HistoryEntry: Identifiable, Codable, Equatable {
         var id = UUID()

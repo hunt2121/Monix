@@ -5,6 +5,7 @@ struct HitRegion {
     var frame: CGRect
     var z: Int
     var action: () -> Void
+    var secondary: (() -> Void)? = nil
 }
 
 /// Зв'язує курсор з трекпада з елементами браузера на моніторі та сторінкою всередині.
@@ -15,8 +16,8 @@ final class MonitorController: ObservableObject {
     private var lastSent = CGPoint(x: -1, y: -1)
     @Published var hoverID: String?
 
-    func register(_ id: String, frame: CGRect, z: Int, action: @escaping () -> Void) {
-        regions[id] = HitRegion(frame: frame, z: z, action: action)
+    func register(_ id: String, frame: CGRect, z: Int, action: @escaping () -> Void, secondary: (() -> Void)? = nil) {
+        regions[id] = HitRegion(frame: frame, z: z, action: action, secondary: secondary)
     }
     func unregister(_ id: String) { regions[id] = nil }
 
@@ -56,7 +57,10 @@ final class MonitorController: ObservableObject {
 
     func click(at p: CGPoint, button: Int = 0) {
         model?.cursor.wake()
-        if button == 0, let (_, r) = hit(at: p) { r.action(); return }
+        if let (_, r) = hit(at: p) {
+            if button == 0 { r.action() } else if button == 2 { r.secondary?() }
+            return
+        }
         if let l = local(p) { js("__monix.click(\(Int(l.x)),\(Int(l.y)),\(button))") }
     }
 
@@ -79,6 +83,7 @@ final class MonitorController: ObservableObject {
     // MARK: клавіатура
     func type(_ text: String) {
         guard let m = model else { return }
+        if m.favorites.draft != nil { m.favorites.input(text); return }
         if !m.mods.isEmpty {
             shortcut(text.lowercased(), mods: m.mods)
             m.mods = []
@@ -90,6 +95,17 @@ final class MonitorController: ObservableObject {
 
     func key(_ name: String) {
         guard let m = model else { return }
+        if m.favorites.draft != nil {
+            let f = m.favorites
+            switch name {
+            case "Backspace": f.backspace()
+            case "Tab": f.field = (f.field + 1) % 3
+            case "Escape": f.cancelEdit()
+            case "Enter": if f.field < 2 { f.field += 1 } else { f.applyEdit() }
+            default: break
+            }
+            return
+        }
         if m.browser.fullscreen, name == "Escape" { m.browser.current.exitFullscreen(); return }
         let mods = m.mods
         let flags = "{ctrl:\(mods.contains(.ctrl)),alt:\(mods.contains(.alt)),meta:\(mods.contains(.cmd)),shift:false}"
@@ -99,6 +115,7 @@ final class MonitorController: ObservableObject {
 
     func paste() {
         guard let s = UIPasteboard.general.string else { return }
+        if let f = model?.favorites, f.draft != nil { f.input(s.replacingOccurrences(of: "\n", with: " ")); return }
         let esc = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'").replacingOccurrences(of: "\n", with: "\\n")
         js("__monix.paste('\(esc)')")
     }

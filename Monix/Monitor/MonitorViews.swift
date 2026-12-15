@@ -12,12 +12,13 @@ private enum MC {
 struct HitModifier: ViewModifier {
     @EnvironmentObject var model: AppModel
     var id: String; var z: Int; var action: () -> Void
+    var secondary: (() -> Void)? = nil
     func body(content: Content) -> some View {
         content.background(GeometryReader { g in
             let f = g.frame(in: .named("monitor"))
             Color.clear
-                .onAppear { model.monitor.register(id, frame: f, z: z, action: action) }
-                .onChange(of: f) { _, nf in model.monitor.register(id, frame: nf, z: z, action: action) }
+                .onAppear { model.monitor.register(id, frame: f, z: z, action: action, secondary: secondary) }
+                .onChange(of: f) { _, nf in model.monitor.register(id, frame: nf, z: z, action: action, secondary: secondary) }
                 .onDisappear { model.monitor.unregister(id) }
         })
     }
@@ -86,7 +87,7 @@ extension View {
 }
 
 extension View {
-    func hit(_ id: String, z: Int = 0, action: @escaping () -> Void = {}) -> some View { modifier(HitModifier(id: id, z: z, action: action)) }
+    func hit(_ id: String, z: Int = 0, secondary: (() -> Void)? = nil, action: @escaping () -> Void = {}) -> some View { modifier(HitModifier(id: id, z: z, action: action, secondary: secondary)) }
 }
 
 struct MonitorRoot: View {
@@ -139,6 +140,8 @@ struct MonitorView: View {
                 }
             }
             if browser.shareMenu, !tab.isStart, tab.url != nil { ShareMenu(tab: tab) }
+            if favorites.menuID != nil, tab.isStart { TileMenu() }
+            if favorites.draft != nil { FavEditor() }
             if model.route == .tabs { TabOverview() }
             CursorView()
         }
@@ -323,6 +326,7 @@ struct LeftSidebar: View {
 struct StartPage: View {
     @EnvironmentObject var favorites: FavoritesStore
     @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var model: AppModel
     @AppStorage("monitorTheme") private var theme = "system"
     @ObservedObject private var phone = PhoneStyle.shared
     private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
@@ -337,11 +341,11 @@ struct StartPage: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(100), spacing: 20), count: 4), spacing: 28) {
                     ForEach(favorites.items) { f in
                         VStack(spacing: 14) {
-                            Text(f.letter).font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
-                                .frame(width: 80, height: 80).background(f.swiftColor, in: RoundedRectangle(cornerRadius: 20))
+                            FavIcon(f: f, size: 80)
+                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.blue, lineWidth: favorites.menuID == f.id ? 3 : 0))
                             Text(f.name).font(.system(size: 15, weight: .medium)).foregroundStyle(text).lineLimit(1)
                         }
-                        .hit("fav-\(f.id)", z: 1) { if let u = URL(string: f.url) { browser.current.load(u) } }
+                        .hit("fav-\(f.id)", z: 1, secondary: { favorites.menuPos = model.cursor.pos; favorites.menuID = f.id }) { if let u = URL(string: f.url) { browser.current.load(u) } }
                     }
                 }
             }
@@ -483,5 +487,137 @@ struct ShareMenu: View {
         }
         .padding(.horizontal, 14).frame(height: 44).contentShape(Rectangle())
         .hit(id, z: 9) { action(); browser.shareMenu = false }
+    }
+}
+
+/// Плитка закладки: літера на кольорі або значок сайту (якщо вибрано і він завантажився).
+struct FavIcon: View {
+    let f: Favorite
+    var size: CGFloat
+    var body: some View {
+        let letter = Text(f.letter).font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.white)
+            .frame(width: size, height: size).background(f.swiftColor)
+        Group {
+            if f.siteIcon == true, let h = URL(string: f.url)?.host, let u = URL(string: "https://\(h)/favicon.ico") {
+                AsyncImage(url: u) { ph in
+                    if let img = ph.image { img.resizable().scaledToFit().padding(size * 0.2).frame(width: size, height: size).background(Color.white) } else { letter }
+                }
+            } else { letter }
+        }
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.25))
+    }
+}
+
+/// Меню правої кнопки на плитці закладки.
+struct TileMenu: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
+    @EnvironmentObject var browser: BrowserStore
+    @EnvironmentObject var favorites: FavoritesStore
+    var body: some View {
+        let f = favorites.items.first { $0.id == favorites.menuID }
+        let w: CGFloat = 270
+        let pos = favorites.menuPos
+        ZStack(alignment: .topLeading) {
+            Color.clear.contentShape(Rectangle()).hit("tilemenu-scrim", z: 8, secondary: { favorites.menuID = nil }) { favorites.menuID = nil }
+            if let f {
+                VStack(spacing: 0) {
+                    row("Відкрити", id: "tm-open") { if let u = URL(string: f.url) { browser.current.load(u) } }
+                    row("Відкрити в новій вкладці", id: "tm-new") { if let u = URL(string: f.url) { browser.newTab().load(u) } }
+                    Rectangle().fill(P.sep).frame(height: 1).padding(.horizontal, 8)
+                    row("Змінити…", id: "tm-edit", close: false) { favorites.startEdit(f.id) }
+                    row("Видалити", id: "tm-del", red: true) { favorites.items.removeAll { $0.id == f.id } }
+                }
+                .padding(6).frame(width: w)
+                .background(light ? Color.white : P.tabOn, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(P.edge, lineWidth: 1))
+                .offset(x: min(pos.x, 1920 - w - 12), y: pos.y)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+    private func row(_ t: String, id: String, red: Bool = false, close: Bool = true, action: @escaping () -> Void) -> some View {
+        Text(t).font(.system(size: 16, weight: .medium)).foregroundStyle(red ? Color(red: 1, green: 0.27, blue: 0.23) : P.row)
+            .padding(.leading, 14).frame(maxWidth: .infinity, alignment: .leading).frame(height: 40).contentShape(Rectangle())
+            .hit(id, z: 9) { if close { favorites.menuID = nil }; action() }
+    }
+}
+
+/// Вікно «Змінити закладку» на моніторі. Текст набирається клавіатурою iPhone.
+struct FavEditor: View {
+    @AppStorage("monitorTheme") private var theme = "system"
+    @ObservedObject private var phone = PhoneStyle.shared
+    private var light: Bool { MonitorTheme.isLight(theme, phone.light) }
+    private var P: BarPalette { light ? .light : .dark }
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var favorites: FavoritesStore
+    private var fieldBG: Color { light ? Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255) : Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255) }
+
+    var body: some View {
+        if let d = favorites.draft {
+            ZStack {
+                Color.clear.contentShape(Rectangle()).hit("fav-scrim", z: 8)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Змінити закладку").font(.system(size: 24, weight: .bold)).foregroundStyle(P.row)
+                    FavIcon(f: d, size: 96).frame(maxWidth: .infinity).padding(.top, 22).padding(.bottom, 4)
+                    label("Назва"); input(d.name, 0, id: "fe-name")
+                    label("Адреса"); input(d.url, 1, id: "fe-url")
+                    label("Значок")
+                    HStack(spacing: 6) {
+                        seg("Літера", on: d.siteIcon != true, id: "fe-letter") { favorites.draft?.siteIcon = nil }
+                        seg("Значок сайту", on: d.siteIcon == true, id: "fe-site") { favorites.draft?.siteIcon = true }
+                    }.padding(3).background(fieldBG, in: RoundedRectangle(cornerRadius: 11))
+                    if d.siteIcon != true { label("Літера"); input(d.letter, 2, id: "fe-ltr") }
+                    label("Колір")
+                    HStack(spacing: 12) {
+                        ForEach(Array(FavoritesStore.palette.enumerated()), id: \.offset) { i, c in
+                            let on = zip(c, d.color).allSatisfy { abs($0 - $1) < 0.01 }
+                            Circle().fill(Color(red: c[0], green: c[1], blue: c[2])).frame(width: 36, height: 36)
+                                .overlay(Circle().stroke(Theme.blue, lineWidth: on ? 3 : 0).padding(-4))
+                                .hit("fe-c\(i)", z: 9) { favorites.draft?.color = c }
+                        }
+                    }.padding(.horizontal, 6).padding(.vertical, 6)
+                    HStack {
+                        Text("Видалити").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(red: 1, green: 0.27, blue: 0.23))
+                            .padding(.vertical, 10).hit("fe-del", z: 9) { favorites.deleteDraft() }
+                        Spacer()
+                        Text("Скасувати").font(.system(size: 16, weight: .semibold)).foregroundStyle(P.row)
+                            .padding(.horizontal, 22).frame(height: 40).background(P.sep, in: Capsule())
+                            .hit("fe-cancel", z: 9) { favorites.cancelEdit() }
+                        Text("Готово").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                            .padding(.horizontal, 22).frame(height: 40).background(Theme.blue, in: Capsule())
+                            .hit("fe-ok", z: 9) { favorites.applyEdit() }
+                    }.padding(.top, 22)
+                }
+                .padding(28).frame(width: 600)
+                .background(light ? Color.white : P.tabOn, in: RoundedRectangle(cornerRadius: 22))
+                .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(P.edge, lineWidth: 1))
+            }
+            .onAppear { if !model.keyboardOn { model.keyboardOn = true } }
+        }
+    }
+    private func label(_ t: String) -> some View {
+        Text(t).font(.system(size: 14, weight: .medium)).foregroundStyle(P.grey).padding(.top, 14).padding(.bottom, 6)
+    }
+    private func input(_ v: String, _ n: Int, id: String) -> some View {
+        let on = favorites.field == n
+        return HStack(spacing: 1) {
+            Text(v).font(.system(size: 17, weight: .medium)).foregroundStyle(P.row).lineLimit(1).truncationMode(.head)
+            if on { Rectangle().fill(Theme.blue).frame(width: 2, height: 22) }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14).frame(height: 44)
+        .background(fieldBG, in: RoundedRectangle(cornerRadius: 11))
+        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(on ? Theme.blue : P.edge, lineWidth: on ? 2 : 1))
+        .hit(id, z: 9) { favorites.field = n }
+    }
+    private func seg(_ t: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Text(t).font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? P.row : P.grey)
+            .frame(maxWidth: .infinity).frame(height: 34)
+            .background(on ? (light ? Color.white : P.tabOn) : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(on ? P.edge : .clear, lineWidth: 1))
+            .hit(id, z: 9, action: action)
     }
 }
