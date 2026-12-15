@@ -6,11 +6,6 @@ private enum MC {
     static let band = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
     static let barInk = Color(white: 0.75)
     static let barGrey = Color(white: 0.5)
-    static let bar = Color(red: 248 / 255, green: 248 / 255, blue: 250 / 255)
-    static let field = Color(red: 221 / 255, green: 221 / 255, blue: 224 / 255)
-    static let ink = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
-    static let grey = Color(red: 110 / 255, green: 110 / 255, blue: 118 / 255)
-    static let line = Color(red: 205 / 255, green: 205 / 255, blue: 208 / 255)
 }
 
 // MARK: hit-тести курсора
