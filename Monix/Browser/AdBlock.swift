@@ -32,8 +32,14 @@ enum AdBlock {
         ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
         ("adguard-ru", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_1_Russian/filter.txt"),
         ("adguard-uk", "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_23_Ukrainian/filter.txt"),
+        ("easylist-de", "https://easylist-downloads.adblockplus.org/easylistgermany.txt"),
+        ("easylist-it", "https://easylist-downloads.adblockplus.org/easylistitaly.txt"),
+        ("easylist-es", "https://easylist-downloads.adblockplus.org/easylistspanish.txt"),
+        ("easylist-nl", "https://easylist-downloads.adblockplus.org/easylistdutch.txt"),
+        ("easylist-fr", "https://easylist-downloads.adblockplus.org/liste_fr.txt"),
+        ("easylist-pl", "https://easylist-downloads.adblockplus.org/easylistpolish.txt"),
     ]
-    private static let converterVersion = 4
+    private static let converterVersion = 5
     private static let checkInterval: TimeInterval = 6 * 3600
     private static let q = DispatchQueue(label: "monix.adblock", qos: .utility)
 
