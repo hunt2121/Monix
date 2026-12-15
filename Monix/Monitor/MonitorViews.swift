@@ -785,7 +785,7 @@ private struct BookmarkItem: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             FavIcon(f: f, size: 20).frame(width: 20, height: 20)
-            Text(f.name).font(.system(size: 14, weight: .medium)).foregroundStyle(P.row).lineLimit(1).capCentered(size: 14, weight: .medium)
+            Text(f.name).font(.system(size: 14, weight: .medium)).foregroundStyle(P.row).lineLimit(1).frame(height: 20)
         }
         .padding(.horizontal, 8).frame(height: 30)
         .background(mon.hoverID == "bm-\(f.id)" ? P.sel : .clear, in: RoundedRectangle(cornerRadius: 9))
