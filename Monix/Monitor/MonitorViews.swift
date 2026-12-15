@@ -159,7 +159,7 @@ struct MonitorToolbar: View {
                 capsule { icon("sidebar.left", id: "sidebar", on: browser.leftSidebar) { browser.leftSidebar.toggle() } }
                 capsule {
                     icon("chevron.left", id: "back", dim: !tab.canGoBack && tab.url == nil, bold: true) { tab.goBack() }
-                    Rectangle().fill(P.divider).frame(width: 1, height: 20)
+                    Rectangle().fill(P.divider).frame(width: 1, height: 20).frame(height: 44, alignment: .center)
                     icon("chevron.right", id: "fwd", dim: !tab.canGoForward, bold: true) { tab.goForward() }
                 }
                 Spacer()
